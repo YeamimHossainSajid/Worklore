@@ -21,6 +21,8 @@ The lockfile is committed. Install development dependencies during the build bec
 
 The team's existing public URL is [worklore.netlify.app](https://worklore.netlify.app/). No Netlify/Vercel configuration file existed in the original commit, and no GitHub deployment record or commit status exposed the hosting connection during inspection. Hosting-account settings and whether continuous deployment is connected could not be verified from repository access alone. Do not infer that a main push automatically updates this URL.
 
+Post-integration verification on December 4, 2026 confirmed HTTP 200 and public JavaScript/CSS bytes identical to the approved clean build. The updated frontend is being served at that URL. This observation verifies the public build without claiming access to the site's private configuration. See [the verification record](integration-record.md#verified-result).
+
 For a Git-connected Netlify project, confirm the build settings above in the existing project. Netlify supports `.nvmrc` for selecting Node and gives it precedence over the UI Node setting; the file keeps this project's build aligned with its verified Node 24 environment. No domain, environment variable, deploy hook, publish directory or site setting was changed remotely. Sources: [Netlify dependency configuration](https://docs.netlify.com/build/configure-builds/manage-dependencies/), [Vite static deployment guide](https://vite.dev/guide/static-deploy.html#netlify).
 
 If the project uses manual deployment, upload the **contents of a freshly built dist folder** through the existing hosting workflow. Do not upload the repository or the original backup's old build output. Do not deploy the backup branch as the new production version.

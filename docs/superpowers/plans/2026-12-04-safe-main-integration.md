@@ -1,6 +1,6 @@
 # Safe Main Integration Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [x]`) syntax for tracking.
 
 **Goal:** Preserve the teammate's exact original repository remotely and publish the approved, verified Worklore implementation on main without rewriting history.
 
@@ -49,7 +49,7 @@
 - [x] Stage only expected source/config/docs plus already-authorized generated-file untracking. Verify no private files, dependencies or build output are newly tracked.
 - [x] Export the staged source to an ignored clean directory. Run `npm ci --ignore-scripts`, `npm run check`, dependency audit and static-output smoke checks. Expected: clean install, all tests/typecheck/format/build pass; investigate any audit findings before claiming readiness.
 - [x] Get one fresh read-only integration/deployment review; resolve material issues and verify again if changes are required.
-- [ ] Commit the verified approved implementation on worklore/local-rebuild. Expected: clean working tree and unchanged approved source hashes.
+- [x] Commit the verified approved implementation on worklore/local-rebuild. Expected: clean working tree and unchanged approved source hashes.
 
 ## Task 3: Integrate, publish and verify
 
@@ -57,8 +57,8 @@
 
 **Interfaces:** Consumes verified local commit and unchanged original remote main; produces remote main containing the approved implementation and original ancestor, alongside exact original backup.
 
-- [ ] Re-fetch origin and compare SHA/ancestry. If remote changed, inspect every new change before proceeding; ask if any conflict requires a functional tradeoff.
-- [ ] Fast-forward local main using `git fetch . refs/heads/worklore/local-rebuild:refs/heads/main` without force, then switch to main. This avoids temporarily checking out the original tracked vendor/build files over the running demo. Expected: no merge conflict, original commit remains an ancestor, approved tree is identical.
-- [ ] Push main normally. Expected: fast-forward accepted; never bypass a rejection with force.
-- [ ] Verify both remote SHAs, ancestry, file inventory, clean local status and any GitHub checks triggered by the push. Verify backup remains exact.
-- [ ] Report main/backup links, commit, verification evidence and hosting status/remaining external requirements. Do not claim a live deployment without observing it.
+- [x] Re-fetch origin and compare SHA/ancestry. If remote changed, inspect every new change before proceeding; ask if any conflict requires a functional tradeoff.
+- [x] Fast-forward local main using `git fetch . refs/heads/worklore/local-rebuild:refs/heads/main` without force, then switch to main. This avoids temporarily checking out the original tracked vendor/build files over the running demo. Expected: no merge conflict, original commit remains an ancestor, approved tree is identical.
+- [x] Push main normally. Expected: fast-forward accepted; never bypass a rejection with force.
+- [x] Verify both remote SHAs, ancestry, file inventory, clean local status and any GitHub checks triggered by the push. Verify backup remains exact.
+- [x] Report main/backup links, commit, verification evidence and hosting status/remaining external requirements. Do not claim a live deployment without observing it.
