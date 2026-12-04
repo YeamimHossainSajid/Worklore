@@ -28,6 +28,11 @@
   --danger-bg: #fff0ef;
   --good: #2f7660;
   --good-bg: #eef8f1;
+  --progress: #aa4d10;
+  --category-violet: #7050a2;
+  --category-violet-bg: #f4effa;
+  --category-slate: #4c6279;
+  --category-slate-bg: #eef2f6;
   --shadow: 0 12px 40px #25241f1a;
 }
 [data-theme='dark'] {
@@ -49,6 +54,11 @@
   --danger-bg: #432a31;
   --good: #94dbad;
   --good-bg: #223b31;
+  --progress: #ffb074;
+  --category-violet: #cbb0f2;
+  --category-violet-bg: #332b40;
+  --category-slate: #afc3dc;
+  --category-slate-bg: #28323e;
   --shadow: 0 16px 60px #0006;
   background: var(--canvas);
   color: var(--text);
@@ -334,6 +344,123 @@ hr {
 }
 .badge-warn {
   color: var(--warning);
+}
+.badge-progress {
+  color: var(--progress);
+}
+.badge svg {
+  flex-shrink: 0;
+}
+.department-label {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: 7px;
+  padding: 4px 8px;
+  border-radius: 5px;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.5;
+  color: var(--muted);
+  background: var(--soft);
+}
+.department-label svg {
+  flex-shrink: 0;
+}
+.person-detail-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px 12px;
+  flex-wrap: wrap;
+}
+.department-platform {
+  color: var(--teal);
+  background: var(--teal-soft);
+}
+.department-finance {
+  color: var(--category-violet);
+  background: var(--category-violet-bg);
+}
+.department-product {
+  color: var(--category-slate);
+  background: var(--category-slate-bg);
+}
+.person-metrics span {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.person-metrics .completed-metric {
+  color: var(--good);
+}
+.person-card .person-open {
+  justify-content: space-between;
+  color: var(--teal);
+}
+.responsibility-link {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 14px 0;
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+  width: 100%;
+  color: var(--teal);
+}
+.responsibility-title {
+  display: grid;
+  gap: 3px;
+  flex: 1;
+  min-width: 0;
+  font-weight: 500;
+}
+.responsibility-title small {
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 400;
+}
+.responsibility-link > svg {
+  flex-shrink: 0;
+}
+.responsibility-link:hover .responsibility-title {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.conversation-actions .button {
+  justify-content: flex-start;
+  gap: 14px;
+  padding: 16px;
+  text-align: left;
+  white-space: normal;
+}
+.conversation-actions .button > span {
+  flex: 1;
+}
+.conversation-actions small {
+  display: block;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 400;
+  margin-top: 3px;
+}
+.conversation-actions .conversation-icon {
+  color: var(--teal);
+  flex-shrink: 0;
+}
+@media (max-width: 480px) {
+  .responsibility-link {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .responsibility-title {
+    flex-basis: calc(100% - 30px);
+  }
+  .responsibility-link .badge {
+    order: 1;
+    width: 100%;
+  }
 }
 .badge-danger {
   color: var(--danger);
@@ -2257,46 +2384,302 @@ body:has(.landing) {
   color: var(--muted);
   margin-top: 24px;
 }
-.landing-workflow {
-  display: grid;
-  grid-template-columns: 1fr 1.1fr;
-  gap: 80px;
-  padding: 70px 64px;
+.landing-process,
+.landing-examples {
   max-width: 1400px;
   margin: auto;
+  padding: 64px;
   border-top: 1px solid var(--border);
+  scroll-margin-top: 24px;
 }
-.landing-workflow h2 {
-  font-size: 36px;
-  line-height: 1.3;
-  margin-top: 16px;
+.landing-section-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 40px;
+  margin-bottom: 32px;
 }
-.landing-workflow ol {
-  list-style: none;
-  padding: 0;
+.landing-section-heading h2 {
+  font-size: clamp(24px, 2.3vw, 34px);
+  line-height: 1.25;
+  letter-spacing: -1px;
+  max-width: 620px;
+  margin: 12px 0 0;
+}
+.landing-section-heading > p {
+  flex-shrink: 0;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.8;
   margin: 0;
+}
+.process-steps {
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  overflow: hidden;
+}
+.process-steps li {
   display: flex;
   flex-direction: column;
-  gap: 30px;
+  padding: 24px 20px;
+  border-right: 1px solid var(--border);
 }
-.landing-workflow li {
+.process-steps li:last-child {
+  border-right: 0;
+}
+.process-step-top {
   display: flex;
+  align-items: baseline;
+  gap: 10px;
+  color: var(--muted);
+  font-size: 11px;
+  margin-bottom: 20px;
+}
+.process-step-top > span:first-child {
+  color: var(--teal);
+  font-size: 18px;
+  font-weight: 500;
+}
+.process-steps h3 {
+  font-size: 15px;
+  line-height: 1.5;
+}
+.process-steps p {
+  font-size: 13px;
+  line-height: 1.7;
+  color: var(--muted);
+  margin: 8px 0 20px;
+}
+.process-artifact {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 12px;
+  background: var(--sidebar);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 12px;
+  min-height: 69px;
+  margin-top: auto;
+}
+.process-artifact > svg {
+  flex-shrink: 0;
+  color: var(--teal);
+}
+.process-artifact small {
+  display: block;
+  font-size: 10px;
+  color: var(--muted);
+  margin-top: 3px;
+  line-height: 1.6;
+}
+.process-date {
+  justify-content: center;
+}
+.process-date > span {
+  color: var(--muted);
+}
+.process-artifact .process-success {
+  color: var(--good);
+}
+.process-caption {
+  font-size: 12px;
+  color: var(--muted);
+  margin: 16px 0 0;
+}
+.workflow-explorer {
+  display: grid;
+  grid-template-columns: 240px minmax(0, 1fr);
   gap: 24px;
 }
-.landing-workflow li > span {
-  color: var(--teal);
-  font-size: 12px;
-  font-weight: 600;
-  padding-top: 3px;
+.workflow-choices {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
 }
-.landing-workflow li h3 {
-  font-size: 17px;
-}
-.landing-workflow li p {
-  font-size: 13px;
+.workflow-choices button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 15px 12px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  text-align: left;
   color: var(--muted);
-  margin-top: 8px;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.workflow-choices button > span {
+  flex: 1;
+}
+.workflow-choices svg {
+  flex-shrink: 0;
+}
+.workflow-choices button:hover {
+  background: var(--sidebar);
+  color: var(--text);
+}
+.workflow-choices button[aria-pressed='true'] {
+  background: var(--teal-soft);
+  color: var(--teal);
+  border-color: var(--border);
+}
+.workflow-example {
+  padding: 28px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+.workflow-example-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.workflow-example-heading h3 {
+  font-size: 17px;
+  line-height: 1.5;
+}
+.workflow-example-state {
+  display: grid;
+  gap: 2px;
+}
+.workflow-example-state small {
+  color: var(--muted);
+  font-size: 10px;
+}
+.workflow-evidence {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 16px;
+  margin: 24px 0;
+  border-radius: 6px;
+  background: var(--sidebar);
+  border: 1px solid var(--border);
+  font-size: 13px;
+}
+.workflow-evidence > span {
+  color: var(--muted);
+  font-size: 12px;
+}
+.workflow-evidence > div {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.workflow-evidence svg {
+  color: var(--muted);
+}
+.workflow-stages {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 24px;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+.workflow-stages h4 {
+  font-size: 12px;
+  margin: 0 0 8px;
+  color: var(--teal);
+}
+.workflow-stages p {
+  margin: 0;
+  font-size: 13px;
   line-height: 1.8;
+  color: var(--muted);
+}
+.workflow-example-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-top: 28px;
+  padding-top: 20px;
+  border-top: 1px solid var(--border);
+}
+.workflow-example-footer > span {
+  font-size: 11px;
+  color: var(--muted);
+  line-height: 1.7;
+}
+@media (max-width: 1100px) {
+  .landing-process,
+  .landing-examples {
+    padding: 48px 32px;
+  }
+  .landing-section-heading {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 16px;
+  }
+  .process-steps {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .process-steps li:nth-child(2) {
+    border-right: 0;
+  }
+  .process-steps li:nth-child(-n + 2) {
+    border-bottom: 1px solid var(--border);
+  }
+  .workflow-explorer {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+  .workflow-choices {
+    flex-direction: row;
+  }
+  .workflow-choices button {
+    flex: 1;
+  }
+}
+@media (max-width: 600px) {
+  .landing-process,
+  .landing-examples {
+    padding: 40px 20px;
+  }
+  .process-steps,
+  .workflow-stages {
+    grid-template-columns: 1fr;
+  }
+  .process-steps li {
+    border-right: 0;
+    border-bottom: 1px solid var(--border);
+    padding: 20px;
+  }
+  .process-steps li:last-child {
+    border-bottom: 0;
+  }
+  .process-step-top {
+    margin-bottom: 10px;
+  }
+  .workflow-choices {
+    flex-direction: column;
+    gap: 4px;
+  }
+  .workflow-choices button {
+    padding: 12px;
+  }
+  .workflow-example {
+    padding: 20px;
+  }
+  .workflow-stages {
+    gap: 16px;
+  }
+  .workflow-stages li {
+    border-left: 2px solid var(--border);
+    padding-left: 12px;
+  }
 }
 .landing-note {
   display: flex;
@@ -2443,10 +2826,6 @@ body:has(.landing) {
   .landing-note {
     margin-inline: 44px;
   }
-  .landing-workflow {
-    padding: 60px 44px;
-    gap: 50px;
-  }
   .routing-flow {
     gap: 8px;
   }
@@ -2539,12 +2918,6 @@ body:has(.landing) {
   }
   .hero-copy .text-link {
     font-size: 12px;
-  }
-  .landing-workflow {
-    gap: 35px;
-  }
-  .landing-workflow h2 {
-    font-size: 30px;
   }
   .landing-nav {
     padding-inline: 32px;
@@ -3019,17 +3392,6 @@ body:has(.landing) {
   }
   .hero-diff strong {
     font-size: 26px;
-  }
-  .landing-workflow {
-    grid-template-columns: 1fr;
-    gap: 36px;
-    padding: 48px 26px;
-  }
-  .landing-workflow h2 {
-    font-size: 32px;
-  }
-  .landing-workflow ol {
-    gap: 26px;
   }
   .landing-note {
     margin: 0 26px 46px;

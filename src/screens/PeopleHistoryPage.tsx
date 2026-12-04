@@ -1,13 +1,14 @@
 import { useState } from 'react';
-import { Users } from 'lucide-react';
+import { Check, ListTodo, Users } from 'lucide-react';
 import { useWorklore } from '../store/WorkloreContext';
 import { Empty, PageHead, RecordLink } from '../ui/primitives';
+import { DepartmentLabel } from '../ui/semantics';
 
 export function PeopleHistoryPage() {
   const w = useWorklore();
   const [search, setSearch] = useState('');
   const people = w.employees.filter((e) =>
-    `${e.name} ${e.role}`.toLowerCase().includes(search.toLowerCase()),
+    `${e.name} ${e.role} ${e.department}`.toLowerCase().includes(search.toLowerCase().trim()),
   );
   return (
     <>
@@ -28,7 +29,7 @@ export function PeopleHistoryPage() {
           <input
             className="filter-input"
             aria-label="Find a person"
-            placeholder="Find a person or role…"
+            placeholder="Name, role or department…"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
           />
@@ -49,19 +50,22 @@ export function PeopleHistoryPage() {
                   <p>{e.role}</p>
                 </div>
               </div>
-              <p className="tiny">{e.department}</p>
-              <p>{e.valueSummary}</p>
+              <DepartmentLabel department={e.department} />
               <div className="person-metrics">
                 <div>
                   <strong>{e.metrics.tasksAssigned}</strong>
-                  <span>Visible assigned</span>
+                  <span>
+                    <ListTodo size={14} aria-hidden="true" /> Visible assigned
+                  </span>
                 </div>
                 <div>
                   <strong>{e.metrics.tasksCompleted}</strong>
-                  <span>Completed</span>
+                  <span className="completed-metric">
+                    <Check size={14} aria-hidden="true" /> Completed
+                  </span>
                 </div>
               </div>
-              <RecordLink kind="person" id={e.id} className="button secondary">
+              <RecordLink kind="person" id={e.id} className="button secondary person-open">
                 View work & history
               </RecordLink>
             </article>

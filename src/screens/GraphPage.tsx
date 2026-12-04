@@ -16,10 +16,12 @@ import {
   Mail,
   PanelRightClose,
   PanelRightOpen,
+  RotateCcw,
 } from 'lucide-react';
 import { useWorklore } from '../store/WorkloreContext';
 import { Badge, Empty, PageHead, RecordLink } from '../ui/primitives';
 import { AppSelect } from '../ui/Select';
+import { zoomGraphAt } from '../ui/graphNavigation';
 import {
   buildGraph,
   graphColumns,
@@ -47,7 +49,16 @@ export function GraphPage() {
   const maximizeButton = useRef<HTMLButtonElement>(null);
   const showFullButton = useRef<HTMLButtonElement>(null);
   const inspectorButton = useRef<HTMLButtonElement>(null);
-  const drag = useRef<{ x: number; y: number; left: number; top: number } | null>(null);
+  const drag = useRef<{
+    pointerId: number;
+    x: number;
+    y: number;
+    left: number;
+    top: number;
+  } | null>(null);
+  const [panning, setPanning] = useState(false);
+  const [resetVersion, setResetVersion] = useState(0);
+  const resetPending = useRef(false);
   const arrow = useId().replaceAll(':', '');
   const graph = useMemo(
     () => buildGraph(w),
@@ -83,8 +94,19 @@ export function GraphPage() {
     `${n.id} ${n.title}`.toLowerCase().includes(search.toLowerCase().trim()),
   );
   useEffect(() => {
-    if (!selected) setTransform(initialGraphPosition(layout));
-  }, [layout, selected]);
+    if (!selected) {
+      // Reset may close the inspector in this same render. Measure the restored
+      // canvas now rather than fitting to the previous, narrower observer size.
+      const measuredSize = {
+        width: viewport.current?.clientWidth || size.width,
+        height: viewport.current?.clientHeight || size.height,
+      };
+      setTransform(
+        resetPending.current ? fitGraph(layout, measuredSize) : initialGraphPosition(layout),
+      );
+      resetPending.current = false;
+    }
+  }, [layout, selected, resetVersion]);
   useEffect(() => {
     if (isolated) showFullButton.current?.focus();
   }, [isolated]);
@@ -97,6 +119,35 @@ export function GraphPage() {
     observer.observe(el);
     return () => observer.disconnect();
   }, [minimized, layout.nodes.length > 0]);
+  useEffect(() => {
+    const el = viewport.current;
+    if (!el) return;
+    // Native non-passive listener prevents page scroll only over the canvas.
+    const onWheel = (event: WheelEvent) => {
+      event.preventDefault();
+      if (drag.current) return;
+      const rect = el.getBoundingClientRect();
+      const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? size.height : 1;
+      const delta = Math.max(-240, Math.min(240, event.deltaY * unit));
+      const minimum = Math.min(0.2, fitGraph(layout, size).scale);
+      setTransform((t) =>
+        zoomGraphAt(
+          t,
+          t.scale * Math.exp(-delta * 0.002),
+          {
+            x: event.clientX - rect.left,
+            y: event.clientY - rect.top,
+          },
+          minimum,
+        ),
+      );
+    };
+    el.addEventListener('wheel', onWheel, { passive: false });
+    return () => {
+      el.removeEventListener('wheel', onWheel);
+      drag.current = null;
+    };
+  }, [minimized, layout.width, layout.height, layout.nodes.length > 0, size.width, size.height]);
   useEffect(() => {
     if (!maximized) return;
     const previous = document.body.style.overflow;
@@ -144,16 +195,29 @@ export function GraphPage() {
     setTransform((t) => centerGraphNode(n, size, t.scale));
   };
   const zoom = (scale: number) =>
-    setTransform((t) => {
-      const next = Math.min(1.6, Math.max(0.2, scale));
-      return {
-        scale: next,
-        x: size.width / 2 - ((size.width / 2 - t.x) * next) / t.scale,
-        y: size.height / 2 - ((size.height / 2 - t.y) * next) / t.scale,
-      };
-    });
+    setTransform((t) =>
+      zoomGraphAt(
+        t,
+        scale,
+        { x: size.width / 2, y: size.height / 2 },
+        Math.min(0.2, fitGraph(layout, size).scale),
+      ),
+    );
   const fit = () => {
     setTransform(fitGraph(layout, size));
+  };
+  const resetView = () => {
+    resetPending.current = true;
+    setMode('all');
+    setSearch('');
+    setIsolated(false);
+    setSelected(null);
+    setInspector(false);
+    setResetVersion((n) => n + 1);
+  };
+  const stopPan = () => {
+    drag.current = null;
+    setPanning(false);
   };
   useEffect(() => {
     if (focus)
@@ -211,6 +275,13 @@ export function GraphPage() {
               </button>
             ))}
           </div>
+          <button
+            className="graph-reset text-link"
+            onClick={resetView}
+            title="Show and fit every record"
+          >
+            <RotateCcw size={14} aria-hidden="true" /> Reset view
+          </button>
           <button
             ref={showFullButton}
             hidden={!isolated}
@@ -296,36 +367,45 @@ export function GraphPage() {
                 <div className="graph-stage">
                   <div
                     ref={viewport}
-                    className="graph-viewport"
+                    className={`graph-viewport ${panning ? 'is-panning' : ''}`}
                     role="region"
                     aria-label="Graph canvas"
                     aria-describedby="graph-help"
                     tabIndex={0}
                     onPointerDown={(e) => {
-                      if (e.button !== 0 || (e.target as HTMLElement).closest('button')) return;
+                      if (drag.current || (e.button !== 0 && e.button !== 1)) return;
+                      if (e.button === 0 && (e.target as Element).closest('button')) return;
+                      e.preventDefault();
                       e.currentTarget.setPointerCapture(e.pointerId);
                       drag.current = {
+                        pointerId: e.pointerId,
                         x: e.clientX,
                         y: e.clientY,
                         left: transform.x,
                         top: transform.y,
                       };
-                      e.currentTarget.focus();
+                      setPanning(true);
+                      e.currentTarget.focus({ preventScroll: true });
                     }}
                     onPointerMove={(e) => {
                       const d = drag.current;
-                      if (d)
+                      if (d && d.pointerId === e.pointerId)
                         setTransform((t) => ({
                           ...t,
                           x: d.left + e.clientX - d.x,
                           y: d.top + e.clientY - d.y,
                         }));
                     }}
-                    onPointerUp={() => {
-                      drag.current = null;
+                    onPointerUp={(e) => {
+                      if (drag.current?.pointerId !== e.pointerId) return;
+                      if (e.currentTarget.hasPointerCapture(e.pointerId))
+                        e.currentTarget.releasePointerCapture(e.pointerId);
+                      stopPan();
                     }}
-                    onPointerCancel={() => {
-                      drag.current = null;
+                    onPointerCancel={stopPan}
+                    onLostPointerCapture={stopPan}
+                    onAuxClick={(e) => {
+                      if (e.button === 1) e.preventDefault();
                     }}
                     onKeyDown={(e) => {
                       if (e.target !== e.currentTarget) return;
@@ -429,7 +509,9 @@ export function GraphPage() {
                               {n.id}
                             </span>
                             <strong>{n.title}</strong>
-                            <span className="map-node-state">{n.state}</span>
+                            <span className="map-node-state">
+                              <Badge>{n.state}</Badge>
+                            </span>
                           </button>
                         );
                       })}
@@ -602,8 +684,11 @@ export function GraphPage() {
               </div>
             )}
             <div className="graph-help" id="graph-help">
-              <span>Drag canvas to pan · Arrow keys to move · + / − to zoom</span>
-              <span>Use Browse records to jump anywhere</span>
+              <span>Drag background to pan · Scroll to zoom · Middle-drag anywhere</span>
+              <span>Click a record to inspect · Arrow keys: pan · + / −: zoom · Home: fit</span>
+              <span className="graph-touch-help">
+                Drag to pan · Use + / − to zoom · Tap a record to inspect
+              </span>
             </div>
           </>
         )}

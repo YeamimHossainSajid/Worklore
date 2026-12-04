@@ -83,20 +83,33 @@ flowchart LR
 
 ## Explore the workspace
 
-| Workspace            | What you can do                                                                                                                                            |
-| -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Overview**         | Review pending proposals, active commitments, source-linked Company Detective signals, and current-state company-memory answers.                           |
-| **Sources**          | Read original evidence, add TXT/Markdown or pasted text, inspect passages, and prepare baseline proposals.                                                 |
-| **Review & tasks**   | Compare changes, resolve uncertainty, approve or reject revisions, inspect approved tasks, and revisit decision history.                                   |
-| **Knowledge graph**  | Trace sources, proposals, tasks, people, risks, and outbox records. Pan, zoom, isolate connections, resize the workspace, and open the underlying record.  |
-| **People & history** | Explore visible project commitments, evidence-linked history, and editable conversation drafts. Sample assessments remain contextual.                      |
-| **Outbox & memory**  | Edit and review follow-ups, inspect evidence freshness, simulate delivery or failure, and inspect attempt history and the proposed model-routing approach. |
+| Workspace            | What you can do                                                                                                                                                          |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Overview**         | Review pending proposals, active commitments, source-linked Company Detective signals, and current-state company-memory answers.                                         |
+| **Sources**          | Read original evidence, add TXT/Markdown or pasted text, inspect passages, and prepare baseline proposals.                                                               |
+| **Review & tasks**   | Compare changes, resolve uncertainty, approve or reject revisions, inspect approved tasks, and revisit decision history.                                                 |
+| **Knowledge graph**  | Trace sources, proposals, tasks, people, risks, and outbox records. Drag to pan, zoom around the pointer, isolate connections, fit or reset the view, and open a record. |
+| **People & history** | Recognize departments at a glance, find people by name/role/department, and explore assigned tasks, evidence-linked history, and editable conversation drafts.           |
+| **Outbox & memory**  | Edit and review follow-ups, inspect evidence freshness, simulate delivery or failure, and inspect attempt history and the proposed model-routing approach.               |
 
 Across the workspace: light/dark themes, keyboard search with **Ctrl/Cmd + K**, project and role previews, direct record links, browser Back/Forward, responsive navigation, and project-specific sample resets.
 
+### Visual cues and graph controls
+
+Status labels pair meaningful icons with text: **green** for completed or successful outcomes, **orange** for work in progress, **ochre** for pending/review states, and **red** for active failures or blockers. Historical decisions use neutral tones. Department labels use separate category colors and icons; they are not employee ratings.
+
+| Graph action         | Control                                                                                                                                                   |
+| -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Pan                  | Drag the background; middle-drag anywhere, including over a node. On touch screens, drag the background.                                                  |
+| Zoom                 | Scroll over the canvas to zoom around the pointer, or use the **+ / −** buttons. No keyboard modifier is needed.                                          |
+| Inspect              | Click or tap a node. **Browse graph records** jumps to a specific record at a readable scale.                                                             |
+| Recover the overview | **Fit all records** frames the current view. **Reset view** clears graph filters, selection and isolation, closes the inspector, and fits the full graph. |
+| Orient and focus     | Use the overview map, isolate a record's connections, center the selected record, or maximize the graph workspace.                                        |
+| Navigate by keyboard | Focus the canvas: arrow keys pan, **+ / −** zoom, and **Home** fits the current view.                                                                     |
+
 ## Product screenshots
 
-Captured from the deployed frontend using fictional sample data. These show the existing interface, not proposed designs. The graph image uses **Isolate connections** to focus on one decision.
+Captured from the approved current frontend running locally on December 4, 2026, using fictional sample data. These are actual application views. The graph image uses **Isolate connections** to focus on one decision.
 
 **Review a change with its evidence and before/after comparison.**
 
@@ -105,6 +118,14 @@ Captured from the deployed frontend using fictional sample data. These show the 
 **Follow the relationship between a source, a proposed change, and the approved task.**
 
 ![Knowledge graph focused on PROP-201 with directed connections and a record inspector](docs/images/knowledge-graph.png)
+
+**Recognize departments and explore the people behind the work.**
+
+![People view with distinct department labels, visible task counts, and work-history actions](docs/images/people.png)
+
+**Understand who does what before entering the workspace.**
+
+![Landing workflow example separating the user's action, Worklore's response, and the outcome](docs/images/workflows.png)
 
 <details>
 <summary>View the landing page</summary>
@@ -116,6 +137,8 @@ Captured from the deployed frontend using fictional sample data. These show the 
 ## Try the demo
 
 Open **[worklore.netlify.app](https://worklore.netlify.app/)** and choose **Enter Workspace**. You start in **Project Alpha** with the **Manager** preview. **Project Beta** is an independent empty project.
+
+The landing page also provides a four-step **How it works** explanation and three **Workflows**: changing a deadline (`PROP-201`), resolving a missing owner (`PROP-202`), and handling a changed task (`DEC-003`). **Explore this example** opens the corresponding current record without approving it or resetting your demo. Example badges describe the sample starting state; if supporting evidence has been removed, the unavailable example is disabled with an explanation.
 
 | Step | Action                                                            | What to notice                                                                       |
 | ---- | ----------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
@@ -207,9 +230,9 @@ Open **[localhost:5173](http://127.0.0.1:5173/)**. If that port is occupied, sto
 
 [GitHub Actions](https://github.com/YeamimHossainSajid/Worklore/actions/workflows/ci.yml) runs a fresh lockfile install and `npm run check` on pushes and pull requests. The badge above reflects the workflow's current result.
 
-At the approved implementation's December 4, 2026 verification, **57 tests across eight files** passed, alongside TypeScript, formatting, and a production build. Tests cover review revisions, stale updates, record visibility, evidence removal, storage recovery, project isolation, scoped search, graph relationships, and keyboard interactions. This count describes that verification, not a code-coverage percentage or a guarantee about future revisions.
+At the approved UX revision's December 4, 2026 verification, **71 tests across ten files** passed, alongside TypeScript, formatting, and a production build. Tests cover review revisions, stale updates, record visibility, evidence removal, storage recovery, project isolation, scoped search, graph relationships, keyboard interactions, semantic statuses, conversation drafts, pointer-anchored zoom, graph recovery, and landing example navigation. This count describes that verification, not a code-coverage percentage or a guarantee about future revisions.
 
-Desktop/mobile layouts and both themes were also inspected in a browser. Evidence and limits are recorded in the [integration record](docs/integration-record.md), [workflow verification](docs/verification.md), and [UI review guide](docs/ui-refinement-review.md).
+All six workspace areas and the landing page were checked at 1440, 768, 390 and 360px in both themes without horizontal page overflow. Semantic text colors measured at least 4.5:1 contrast on the tested backgrounds; labels and icons accompany color. This is a targeted UI check, not a complete accessibility certification. The [UX verification record](docs/superpowers/plans/2026-12-04-ux-clarity.md#verification-results) records the latest checks; the [integration record](docs/integration-record.md) and [workflow verification](docs/verification.md) retain earlier results and limits.
 
 ## Deployment
 
@@ -246,16 +269,17 @@ The public demo and repository links are available. The pitch deck, video, regis
 
 ## Documentation
 
-| Document                                             | Start here when you want to…                                       |
-| ---------------------------------------------------- | ------------------------------------------------------------------ |
-| [Demo guide](docs/demo.md)                           | Present a complete workflow and demonstrate failure cases.         |
-| [Architecture](docs/architecture.md)                 | Understand modules, state transitions, and product invariants.     |
-| [Deployment](docs/deployment.md)                     | Build and host the static frontend.                                |
-| [Contributing](CONTRIBUTING.md)                      | Make a change safely and prepare it for review.                    |
-| [Submission readiness](docs/submission-readiness.md) | Check deliverables and phase boundaries.                           |
-| [UI review guide](docs/ui-refinement-review.md)      | Explore the refined controls and interaction checks.               |
-| [Verification record](docs/verification.md)          | Review the original rebuild's checks and known limits.             |
-| [Integration record](docs/integration-record.md)     | Verify how the original work was preserved and main was published. |
+| Document                                                                       | Start here when you want to…                                                            |
+| ------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------- |
+| [Demo guide](docs/demo.md)                                                     | Present a complete workflow and demonstrate failure cases.                              |
+| [Architecture](docs/architecture.md)                                           | Understand modules, state transitions, and product invariants.                          |
+| [Deployment](docs/deployment.md)                                               | Build and host the static frontend.                                                     |
+| [Contributing](CONTRIBUTING.md)                                                | Make a change safely and prepare it for review.                                         |
+| [Submission readiness](docs/submission-readiness.md)                           | Check deliverables and phase boundaries.                                                |
+| [UI review guide](docs/ui-refinement-review.md)                                | Explore the refined controls and interaction checks.                                    |
+| [UX clarity and verification](docs/superpowers/plans/2026-12-04-ux-clarity.md) | Review the semantic cues, graph navigation, landing workflows, and latest verification. |
+| [Verification record](docs/verification.md)                                    | Review the original rebuild's checks and known limits.                                  |
+| [Integration record](docs/integration-record.md)                               | Verify how the original work was preserved and main was published.                      |
 
 Historical design and implementation records remain in [`docs/superpowers/`](docs/superpowers/). They describe decisions at those stages; this README and the deployment guide describe how to use the current revision.
 

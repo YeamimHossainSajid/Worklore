@@ -128,8 +128,12 @@ export function OutboxMemoryPage() {
                     </h3>
                     <p>{t.outcomeRef}</p>
                     <div className="row wrap">
-                      <Badge>{t.proposalState}</Badge>
-                      <Badge>{t.executionState}</Badge>
+                      <Badge tone={t.validity !== 'Current' ? 'neutral' : undefined}>
+                        {t.proposalState}
+                      </Badge>
+                      <Badge tone={t.validity !== 'Current' ? 'neutral' : undefined}>
+                        {t.executionState}
+                      </Badge>
                       <span className="tiny">{t.reviewerRef}</span>
                     </div>
                   </article>

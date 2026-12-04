@@ -66,8 +66,14 @@ export function ReviewTasksPage() {
                   <span className="tiny">
                     {p.id} · REV {p.revision}
                   </span>
-                  <Badge>{p.proposalState}</Badge>
-                  {!isOpen(p) && <Badge>{p.executionState}</Badge>}
+                  <Badge tone={p.validity !== 'Current' ? 'neutral' : undefined}>
+                    {p.proposalState}
+                  </Badge>
+                  {!isOpen(p) && (
+                    <Badge tone={p.validity !== 'Current' ? 'neutral' : undefined}>
+                      {p.executionState}
+                    </Badge>
+                  )}
                   {p.validity !== 'Current' && <Badge>{p.validity}</Badge>}
                 </div>
                 <div className="row between wrap">

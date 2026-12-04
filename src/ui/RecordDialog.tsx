@@ -1,5 +1,18 @@
 import { useEffect, useRef, useState } from 'react';
-import { ArrowRight, Check, FileText, Pencil, RefreshCw, Send, Trash2 } from 'lucide-react';
+import {
+  ArrowRight,
+  Award,
+  Check,
+  FileText,
+  MessageSquare,
+  Pencil,
+  ReceiptText,
+  RefreshCw,
+  Scale,
+  Send,
+  Trash2,
+} from 'lucide-react';
+import { DepartmentLabel } from './semantics';
 import { useWorklore } from '../store/WorkloreContext';
 import type {
   ActivityTrace,
@@ -133,8 +146,8 @@ function ProposalDetails({ proposal: p }: { proposal: Proposal }) {
           <span className="tiny">
             {p.id} · REVISION {p.revision}
           </span>
-          <Badge>{p.proposalState}</Badge>
-          <Badge>{p.executionState}</Badge>
+          <Badge tone={p.validity !== 'Current' ? 'neutral' : undefined}>{p.proposalState}</Badge>
+          <Badge tone={p.validity !== 'Current' ? 'neutral' : undefined}>{p.executionState}</Badge>
           <Badge>{p.validity}</Badge>
         </div>
         <h2>{p.proposedValues.title ?? task?.fields.title ?? 'Task change'}</h2>
@@ -892,19 +905,24 @@ function PersonDetails({ person: e }: { person: EmployeeProfile }) {
         </span>
         <div>
           <h2>{e.name}</h2>
-          <p>
-            {e.role} · {e.department}
-          </p>
-          <small>Sample team member since {dateLabel(e.joinedAt)}</small>
+          <p>{e.role}</p>
+          <div className="person-detail-meta">
+            <DepartmentLabel department={e.department} />
+            <small>Sample team member since {dateLabel(e.joinedAt)}</small>
+          </div>
         </div>
       </div>
       <div className="callout">{e.valueSummary}</div>
       <section>
         <h3>Current responsibilities</h3>
-        <div className="link-list">
+        <div className="link-list responsibility-list">
           {tasks.map((t) => (
-            <RecordLink kind="task" id={t.id} key={t.id}>
-              {t.id} · {t.fields.title} · {t.fields.status}
+            <RecordLink kind="task" id={t.id} key={t.id} className="responsibility-link">
+              <span className="responsibility-title">
+                <small>{t.id}</small>
+                {t.fields.title}
+              </span>
+              <Badge>{t.fields.status}</Badge>
             </RecordLink>
           ))}
           {!tasks.length && <p>No visible assigned tasks.</p>}
@@ -934,13 +952,17 @@ function PersonDetails({ person: e }: { person: EmployeeProfile }) {
             Drafts are editable and require review. They do not change an employee record or send
             anything.
           </p>
-          <div className="action-grid">
+          <div className="action-grid conversation-actions">
             {[
-              'Commendation Email',
-              '1-on-1 Check-In Invite',
-              'Task Load Rebalance',
-              'Reconciliation Email',
-            ].map((action) => (
+              { action: 'Commendation Email', hint: 'Recognize a contribution', Icon: Award },
+              {
+                action: '1-on-1 Check-In Invite',
+                hint: 'Start a focused conversation',
+                Icon: MessageSquare,
+              },
+              { action: 'Task Load Rebalance', hint: 'Discuss responsibilities', Icon: Scale },
+              { action: 'Reconciliation Email', hint: 'Clarify a discrepancy', Icon: ReceiptText },
+            ].map(({ action, hint, Icon }) => (
               <button
                 key={action}
                 className="button secondary"
@@ -954,8 +976,12 @@ function PersonDetails({ person: e }: { person: EmployeeProfile }) {
                     });
                 }}
               >
-                {action}
-                <ArrowRight size={15} />
+                <Icon size={20} className="conversation-icon" aria-hidden="true" />
+                <span>
+                  {action}
+                  <small>{hint}</small>
+                </span>
+                <ArrowRight size={15} aria-hidden="true" />
               </button>
             ))}
           </div>
@@ -973,8 +999,8 @@ function TraceDetails({ trace: t }: { trace: ActivityTrace }) {
       </span>
       <h2>{t.label}</h2>
       <div className="row wrap">
-        <Badge>{t.proposalState}</Badge>
-        <Badge>{t.executionState}</Badge>
+        <Badge tone={t.validity !== 'Current' ? 'neutral' : undefined}>{t.proposalState}</Badge>
+        <Badge tone={t.validity !== 'Current' ? 'neutral' : undefined}>{t.executionState}</Badge>
         <Badge>{t.validity}</Badge>
       </div>
       <dl className="trace-chain">

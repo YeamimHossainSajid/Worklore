@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import {
   ArrowRight,
   ArrowUpRight,
@@ -7,12 +8,61 @@ import {
   ShieldCheck,
   Sun,
   Waypoints,
+  CalendarDays,
+  UserRoundSearch,
+  RefreshCw,
+  Check,
 } from 'lucide-react';
 import { useWorklore } from '../store/WorkloreContext';
 import { Badge } from '../ui/primitives';
 
+const workflows = [
+  {
+    name: 'Change a deadline',
+    Icon: CalendarDays,
+    record: 'PROP-201',
+    title: 'A new date, with the reason attached.',
+    you: 'Add meeting notes with the revised deadline.',
+    worklore: 'Shows the old and proposed dates beside the source passage.',
+    outcome: 'After your approval, the task changes and the decision stays linked.',
+    from: 'Dec 18',
+    to: 'Dec 20',
+    label: 'Proposed deadline',
+    state: 'Awaiting Review',
+  },
+  {
+    name: 'Resolve a missing owner',
+    Icon: UserRoundSearch,
+    record: 'PROP-202',
+    title: 'An action item needs someone responsible.',
+    you: 'Review a follow-up with no clear owner.',
+    worklore: 'Flags the missing owner and keeps approval blocked.',
+    outcome: 'You clarify the assignment, save a revision, then review it.',
+    from: 'Unassigned',
+    to: 'Your choice',
+    label: 'Owner to clarify',
+    state: 'Needs Clarification',
+  },
+  {
+    name: 'Handle a changed task',
+    Icon: RefreshCw,
+    record: 'DEC-003',
+    title: 'The task changed. Review before applying.',
+    you: 'Open an approved update that could not be applied.',
+    worklore: 'Shows that the task version changed and preserves the current task.',
+    outcome: 'A fresh amendment returns to review before another update.',
+    from: 'Version 1',
+    to: 'Version 2',
+    label: 'Task version changed',
+    state: 'Failed',
+  },
+];
+
 export function LandingPage() {
-  const { navigation, setRole, theme, toggleTheme } = useWorklore();
+  const { navigation, setRole, theme, toggleTheme, proposals } = useWorklore();
+  const [workflowIndex, setWorkflowIndex] = useState(0);
+  const workflow = workflows[workflowIndex];
+  const exampleAvailable = proposals.some((p) => p.id === workflow.record);
   const enter = () => {
     setRole('Manager');
     navigation.navigate('proj-alpha', 'command');
@@ -29,6 +79,9 @@ export function LandingPage() {
         <div className="row">
           <a href="#how-it-works" className="landing-anchor">
             How it works
+          </a>
+          <a href="#workflows" className="landing-anchor">
+            Workflows
           </a>
           <button
             className="icon-button"
@@ -129,46 +182,171 @@ export function LandingPage() {
             </div>
           </div>
         </section>
-        <section id="how-it-works" className="landing-workflow">
-          <div>
-            <p className="eyebrow">LESS CHASING. MORE CLARITY.</p>
-            <h2>
-              A shared memory.
-              <br />A clear next move.
-            </h2>
+        <section id="how-it-works" className="landing-process">
+          <div className="landing-section-heading">
+            <div>
+              <p className="eyebrow">HOW IT WORKS</p>
+              <h2>From a conversation to a clear next step.</h2>
+            </div>
+            <p>
+              Worklore connects the context.
+              <br />
+              Your team makes the decisions.
+            </p>
           </div>
-          <ol>
+          <ol className="process-steps">
             <li>
-              <span>01</span>
-              <div>
-                <h3>Bring the evidence</h3>
-                <p>
-                  Add documents and meeting notes. Keep source text available beside every proposed
-                  change.
-                </p>
+              <div className="process-step-top">
+                <span>01</span>
+                <span>You add</span>
+              </div>
+              <h3>Bring the source</h3>
+              <p>Add meeting notes or document text to the project.</p>
+              <div className="process-artifact">
+                <FileText size={17} aria-hidden="true" />
+                <span>
+                  Meeting notes<small>“Move the deadline to Dec 20.”</small>
+                </span>
               </div>
             </li>
             <li>
-              <span>02</span>
-              <div>
-                <h3>Decide with context</h3>
-                <p>
-                  Compare approved and proposed values, resolve ambiguity, and record a human
-                  decision.
-                </p>
+              <div className="process-step-top">
+                <span>02</span>
+                <span>Worklore connects</span>
+              </div>
+              <h3>See what would change</h3>
+              <p>Compare the proposal with the current task and its evidence.</p>
+              <div className="process-artifact process-date">
+                <span>Dec 18</span>
+                <ArrowRight size={16} aria-hidden="true" />
+                <strong>Dec 20</strong>
               </div>
             </li>
             <li>
-              <span>03</span>
-              <div>
-                <h3>Follow through</h3>
-                <p>
-                  Track tasks, surface risks, prepare follow-ups, and revisit why a decision was
-                  made.
-                </p>
+              <div className="process-step-top">
+                <span>03</span>
+                <span>You decide</span>
+              </div>
+              <h3>Review, then approve</h3>
+              <p>Clarify, edit or reject. Approval is always a human decision.</p>
+              <div className="process-artifact">
+                <ShieldCheck size={18} aria-hidden="true" />
+                <span>
+                  Source checked<small>Ready for your decision</small>
+                </span>
+              </div>
+            </li>
+            <li>
+              <div className="process-step-top">
+                <span>04</span>
+                <span>Your team follows through</span>
+              </div>
+              <h3>Keep the work connected</h3>
+              <p>Track the task, review follow-ups and revisit why it changed.</p>
+              <div className="process-artifact">
+                <Check size={18} className="process-success" aria-hidden="true" />
+                <span>
+                  Task updated<small>Decision and source retained</small>
+                </span>
               </div>
             </li>
           </ol>
+          <p className="process-caption">
+            Example path after approval. Missing details or changed tasks return to review.
+          </p>
+        </section>
+        <section id="workflows" className="landing-examples">
+          <div className="landing-section-heading">
+            <div>
+              <p className="eyebrow">EVERYDAY WORKFLOWS</p>
+              <h2>See it in a real work situation.</h2>
+            </div>
+            <p>
+              Three situations from the sample project.
+              <br />
+              One thread from evidence to action.
+            </p>
+          </div>
+          <div className="workflow-explorer">
+            <div className="workflow-choices" role="group" aria-label="Choose a workflow">
+              {workflows.map(({ name, Icon }, i) => (
+                <button
+                  key={name}
+                  aria-pressed={i === workflowIndex}
+                  aria-controls="workflow-example"
+                  onClick={() => setWorkflowIndex(i)}
+                >
+                  <Icon size={18} aria-hidden="true" />
+                  <span>{name}</span>
+                  <ArrowRight size={15} aria-hidden="true" />
+                </button>
+              ))}
+            </div>
+            <section
+              id="workflow-example"
+              className="workflow-example"
+              aria-label="Workflow example"
+            >
+              <div className="workflow-example-heading">
+                <h3>{workflow.title}</h3>
+                <div className="workflow-example-state">
+                  <small>Example starting state</small>
+                  <Badge>{workflow.state}</Badge>
+                </div>
+              </div>
+              <div className="workflow-evidence">
+                <span>{workflow.label}</span>
+                <div>
+                  <span>{workflow.from}</span>
+                  <ArrowRight size={16} aria-hidden="true" />
+                  <strong>{workflow.to}</strong>
+                </div>
+              </div>
+              <ol className="workflow-stages">
+                {[
+                  ['You', workflow.you],
+                  ['Worklore', workflow.worklore],
+                  ['Outcome', workflow.outcome],
+                ].map(([label, text]) => (
+                  <li key={label}>
+                    <h4>{label}</h4>
+                    <p>{text}</p>
+                  </li>
+                ))}
+              </ol>
+              <div className="workflow-example-footer">
+                <button
+                  className="button secondary"
+                  disabled={!exampleAvailable}
+                  onClick={() => {
+                    setRole('Manager');
+                    navigation.openRecord({
+                      projectId: 'proj-alpha',
+                      kind: 'proposal',
+                      id: workflow.record,
+                    });
+                  }}
+                >
+                  Explore this example <ArrowUpRight size={16} aria-hidden="true" />
+                </button>
+                <span>
+                  {exampleAvailable ? (
+                    <>
+                      Opens the current demo record.
+                      <br />
+                      Your demo changes are kept.
+                    </>
+                  ) : (
+                    <>
+                      This record is unavailable in your current demo.
+                      <br />
+                      Open the workspace to explore available records.
+                    </>
+                  )}
+                </span>
+              </div>
+            </section>
+          </div>
         </section>
         <section className="landing-note">
           <ShieldCheck size={24} />

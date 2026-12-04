@@ -1,5 +1,6 @@
 import * as Dialog from '@radix-ui/react-dialog';
-import { ArrowRight, Check, Clock3, CircleAlert, X, Minus } from 'lucide-react';
+import { ArrowRight, Check, Clock3, CircleAlert, CircleDashed, X, Minus } from 'lucide-react';
+import { statusTone, type StatusTone } from './semantics';
 import { AppSelect } from './Select';
 import { OwnerInput } from './OwnerInput';
 import {
@@ -78,22 +79,8 @@ export function Modal({
     </Dialog.Root>
   );
 }
-export function Badge({
-  children,
-  tone,
-}: {
-  children: ReactNode;
-  tone?: 'good' | 'warn' | 'danger' | 'neutral' | 'teal';
-}) {
-  const inferred =
-    tone ??
-    (/Applied|Approved|Done|Sent|Ready$|Synced/.test(String(children))
-      ? 'good'
-      : /Failed|Blocked|Rejected|High|Removed/.test(String(children))
-        ? 'danger'
-        : /Clarification|Review|Pending|Draft|Medium/.test(String(children))
-          ? 'warn'
-          : 'neutral');
+export function Badge({ children, tone }: { children: ReactNode; tone?: StatusTone }) {
+  const inferred = tone ?? statusTone(String(children));
   return (
     <span className={`badge badge-${inferred}`}>
       {inferred === 'good' ? (
@@ -102,6 +89,8 @@ export function Badge({
         <CircleAlert size={14} aria-hidden="true" />
       ) : inferred === 'warn' ? (
         <Clock3 size={14} aria-hidden="true" />
+      ) : inferred === 'progress' ? (
+        <CircleDashed size={14} aria-hidden="true" />
       ) : (
         <Minus size={12} aria-hidden="true" />
       )}
