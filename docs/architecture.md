@@ -34,7 +34,7 @@ flowchart LR
 | `src/ui/navigation.ts`                      | Hash routes containing project, section, record kind, record ID and optional passage                            |
 | `src/ui/primitives.tsx`, `RecordDialog.tsx` | Accessible common controls and evidence/detail workflows                                                        |
 | `src/screens/`                              | Landing and all six workspace areas                                                                             |
-| `src/index.css`                             | Navy/teal design tokens, local fonts, light/dark themes and responsive layouts                                  |
+| `src/index.css`                             | Blue primary actions, neutral theme tokens, local Inter fonts, light/dark themes and responsive layouts         |
 
 ## Behavior invariants
 

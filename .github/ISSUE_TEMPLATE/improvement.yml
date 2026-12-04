@@ -1,0 +1,39 @@
+name: Improvement proposal
+description: Suggest a focused improvement to the existing product.
+title: '[Improvement]: '
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem would this solve?
+      description: Explain who encounters it and where it occurs in the workflow.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed behavior
+      description: Describe the user experience and how it connects to existing Worklore features.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives and tradeoffs
+      description: Include a simpler approach or functionality that needs to be preserved.
+  - type: dropdown
+    id: phase
+    attributes:
+      label: Intended phase
+      options:
+        - Frontend prototype refinement
+        - Working-product development phase
+        - Future development
+        - Needs team discussion
+    validations:
+      required: true
+  - type: textarea
+    id: validation
+    attributes:
+      label: How would we know it helped?
+      description: Suggest a demonstration, user check, or measurable outcome without inventing impact figures.

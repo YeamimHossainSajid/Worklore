@@ -1,0 +1,46 @@
+name: Bug report
+description: Report a reproducible problem in Worklore.
+title: '[Bug]: '
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Use fictional sample data. Do not include credentials, private documents, or personal information in a public issue.
+  - type: input
+    id: location
+    attributes:
+      label: Where did this happen?
+      description: Page or workspace, live/local URL, and commit if known.
+      placeholder: Review & tasks, live demo, Project Alpha
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Environment
+      description: Browser, device or viewport, preview role, and theme.
+      placeholder: Chrome on Windows, Manager, light theme
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Start from a known sample state and list the actions that trigger the problem.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behavior
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Screenshots or diagnostic details
+      description: Optional. Remove sensitive information before attaching files or logs.
