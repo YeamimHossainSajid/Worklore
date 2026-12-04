@@ -1,42 +1,21 @@
 export type UserRole = 'Manager' | 'Member';
 
-export type PrimaryTabId =
-  | 'command'
-  | 'knowledge'
-  | 'graph'
-  | 'review'
-  | 'people'
-  | 'outbox';
+export type PrimaryTabId = 'command' | 'knowledge' | 'graph' | 'review' | 'people' | 'outbox';
 
 // Track 1: Proposal State
 export type ProposalState =
-  | 'Draft'
-  | 'Needs Clarification'
-  | 'Awaiting Review'
-  | 'Rejected'
-  | 'Approved';
+  'Draft' | 'Needs Clarification' | 'Awaiting Review' | 'Rejected' | 'Approved';
 
 // Track 2: Execution / Outbox State
 export type ExecutionState =
-  | 'Pending'
-  | 'Applied'
-  | 'Failed'
-  | 'Blocked'
-  | 'Ready to Send'
-  | 'Sent';
+  'Pending' | 'Applied' | 'Failed' | 'Blocked' | 'Ready to Send' | 'Sent';
 
 // Track 3: Decision Validity
-export type DecisionValidity =
-  | 'Current'
-  | 'Superseded'
-  | 'Rejected History';
+export type DecisionValidity = 'Current' | 'Superseded' | 'Rejected History';
 
 export type SourceVisibility = 'Project Members' | 'Manager / Restricted';
 
-export type IngestionStatus =
-  | 'Ready'
-  | 'Error'
-  | 'Unsupported Scanned File';
+export type IngestionStatus = 'Ready' | 'Error' | 'Unsupported Scanned File';
 
 export type UncertaintyFlag =
   | 'Missing Owner'
@@ -46,10 +25,7 @@ export type UncertaintyFlag =
   | 'Source Removed';
 
 export type DetectiveCategory =
-  | 'FINANCIAL RISK'
-  | 'LEGAL RISK'
-  | 'DEADLINE DRIFT'
-  | 'EXECUTION BLOCKER';
+  'FINANCIAL RISK' | 'LEGAL RISK' | 'DEADLINE DRIFT' | 'EXECUTION BLOCKER';
 
 export interface Project {
   id: string;
@@ -74,6 +50,8 @@ export interface ProjectSource {
   content: string;
   removed?: boolean;
   removedAt?: string;
+  meetingDate?: string;
+  transcriptionOf?: string;
 }
 
 export interface TaskFields {
@@ -105,6 +83,7 @@ export interface InternalTask {
 }
 
 export interface PmConnector {
+  projectId?: string;
   id: string;
   tool: 'ClickUp' | 'Jira';
   tierLabel: string;
@@ -150,6 +129,8 @@ export interface EmployeeProfile {
 }
 
 export interface Proposal {
+  amendsId?: string;
+  revisionHistory?: Array<{ revision: number; values: Partial<TaskFields>; timestamp: string }>;
   id: string;
   projectId: string;
   revision: number;
@@ -202,6 +183,14 @@ export interface DetectiveAlert {
 }
 
 export interface OutboxItem {
+  employeeId?: string;
+  employeeAction?: string;
+  evidenceVersion?: string;
+  stale?: boolean;
+  sourceIds?: string[];
+  taskVersion?: number;
+  reviewedAt?: string;
+  attempts?: Array<{ timestamp: string; outcome: 'Sent' | 'Failed' }>;
   id: string;
   projectId: string;
   kind: 'Email' | 'Reminder';
@@ -235,6 +224,8 @@ export interface ActivityTrace {
 }
 
 export interface ScopedAnswer {
+  sourceIds?: string[];
+  role?: UserRole;
   id: string;
   question: string;
   timestamp: string;
@@ -243,5 +234,9 @@ export interface ScopedAnswer {
   citations: Array<{
     label: string;
     tab: PrimaryTabId;
+    id?: string;
+    projectId?: string;
+    kind?: 'source' | 'proposal' | 'task' | 'alert' | 'outbox' | 'person' | 'trace';
+    locator?: string;
   }>;
 }

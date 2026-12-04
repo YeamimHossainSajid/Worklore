@@ -1,482 +1,291 @@
-import React, { useState } from 'react';
-import {
-  AlertTriangle,
-  BookOpen,
-  CheckCircle2,
-  Info,
-  Lock,
-  Plus,
-  Trash2,
-  Upload,
-  X,
-} from 'lucide-react';
-import {
-  IngestionBadge,
-  VisibilityBadge,
-} from '../components/StateBadges';
+import { useState } from 'react';
+import { FileText, LockKeyhole, Plus, Search, Upload } from 'lucide-react';
 import { useWorklore } from '../store/WorkloreContext';
-import { ProjectSource, SourceVisibility } from '../types';
+import { readLocalFile } from '../domain/ingestion';
+import { AppSelect } from '../ui/Select';
+import type { ProjectSource, SourceVisibility } from '../types';
+import { Badge, Empty, Field, Modal, PageHead, RecordLink, dateLabel } from '../ui/primitives';
 
-export const KnowledgePage: React.FC = () => {
-  const {
-    activeProject,
-    role,
-    sources,
-    proposals,
-    tasks,
-    isSourceVisible,
-    addSource,
-    confirmInitialDecision,
-    removeSource,
-  } = useWorklore();
-
-  const [peekSourceId, setPeekSourceId] = useState<string | null>(null);
-  const [showAdd, setShowAdd] = useState(false);
-
+export function KnowledgePage() {
+  const w = useWorklore();
+  const [adding, setAdding] = useState(false);
+  const [mode, setMode] = useState<'source' | 'transcript'>('source');
   const [title, setTitle] = useState('');
-  const [kind, setKind] = useState<ProjectSource['kind']>('markdown');
-  const [visibility, setVisibility] =
-    useState<SourceVisibility>('Project Members');
   const [content, setContent] = useState('');
-  const [isScanned, setIsScanned] = useState(false);
-  const [feedback, setFeedback] = useState<string | null>(null);
-
-  const [confirmTitle, setConfirmTitle] = useState('');
-  const [confirmOwner, setConfirmOwner] = useState('');
-  const [confirmDueDate, setConfirmDueDate] = useState('2026-12-21');
-  const [confirmPassage, setConfirmPassage] = useState('');
-
-  const peekSource = sources.find((s) => s.id === peekSourceId) ?? null;
-
-  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    setTitle(file.name);
-    if (file.name.toLowerCase().endsWith('.pdf')) {
-      setKind('pdf');
-      if (file.name.toLowerCase().includes('scan')) {
-        setIsScanned(true);
-        setContent('');
-      } else {
-        setIsScanned(false);
-        setContent(
-          `[Extracted selectable text from ${file.name}]\nOwner: Maya Lin\nDue Date: 2026-12-23`
-        );
-      }
-    } else {
-      setKind(file.name.endsWith('.md') ? 'markdown' : 'text');
-      setIsScanned(false);
-      setContent(await file.text());
-    }
-  };
-
-  const handleAdd = (e: React.FormEvent) => {
-    e.preventDefault();
-    const res = addSource({
-      title,
-      kind,
-      visibility,
-      content,
-      isScannedUnsupported: isScanned,
-    });
-    setFeedback(res.message);
-    setPeekSourceId(res.sourceId);
-    setTitle('');
-    setContent('');
-    setIsScanned(false);
-    setShowAdd(false);
-  };
-
-  const dependentProposals = peekSource
-    ? proposals.filter((p) => p.sourceId === peekSource.id)
-    : [];
-  const dependentTasks = peekSource
-    ? tasks.filter((t) => t.sourceId === peekSource.id)
-    : [];
-
+  const [kind, setKind] = useState<ProjectSource['kind']>('text');
+  const [visibility, setVisibility] = useState<SourceVisibility>('Project Members');
+  const [date, setDate] = useState('2026-12-04');
+  const [search, setSearch] = useState('');
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [pdfName, setPdfName] = useState('');
+  const [transcriptionOf, setTranscriptionOf] = useState<string | undefined>();
+  const sources = w.sources.filter((s) =>
+    `${s.title} ${s.id}`.toLowerCase().includes(search.toLowerCase()),
+  );
   return (
-    <div className="stack-lg">
-      {/* Notion Page Header */}
-      <div className="notion-page-header">
-        <div className="notion-title-row">
-          <BookOpen size={28} />
-          <h1 className="notion-page-title">Knowledge &amp; Sources</h1>
+    <>
+      <PageHead
+        eyebrow="KNOWLEDGE & SOURCES"
+        title="Knowledge starts here."
+        text="Keep the original evidence close. Add a source, then turn an explicit commitment into a reviewed proposal."
+        action={
+          <button className="button primary" onClick={() => setAdding(true)}>
+            <Plus size={17} /> Add source
+          </button>
+        }
+      />
+      <section className="panel">
+        <div className="toolbar">
+          <div className="input-icon">
+            <Search size={17} />
+            <input
+              aria-label="Filter sources"
+              placeholder="Find a source…"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+            />
+          </div>
+          <span className="muted">{sources.length} available sources</span>
         </div>
-        <p className="notion-page-subtitle">
-          {activeProject.name}: Click any row to preview content in Side-Peek,
-          confirm baseline decisions, or redact a source.
-        </p>
-
-        <div className="notion-props-strip">
-          <span className="prop-chip">
-            <strong className="mono">{sources.length}</strong> Sources
-          </span>
-          <span className="prop-chip">
-            <strong className="mono">
-              {sources.filter((s) => s.ingestionStatus === 'Ready' && !s.removed).length}
-            </strong>{' '}
-            Ready
-          </span>
+        <div className="source-grid">
+          {sources.map((s) => (
+            <article className="source-card" key={s.id}>
+              <div className="row between">
+                <span className="icon-tile">
+                  <FileText size={21} />
+                </span>
+                <Badge tone={s.ingestionStatus === 'Ready' ? 'good' : 'warn'}>
+                  {s.ingestionStatus === 'Ready' ? 'Ready' : 'Needs transcription'}
+                </Badge>
+              </div>
+              <span className="tiny">
+                {s.id} · {s.kind.toUpperCase()}
+              </span>
+              <h3>
+                <RecordLink id={s.id} kind="source" className="card-title">
+                  {s.title}
+                </RecordLink>
+              </h3>
+              <p>
+                {s.ingestionStatus === 'Ready'
+                  ? s.content.replace(/[#§]/g, '').slice(0, 120) + '…'
+                  : 'PDF text is not available in this demo. Add a verified transcription to continue.'}
+              </p>
+              <div className="source-meta">
+                <span>{dateLabel(s.uploadedAt)}</span>
+                <span>
+                  {s.visibility === 'Manager / Restricted' && <LockKeyhole size={13} />}
+                  {s.visibility === 'Manager / Restricted' ? 'Manager only' : 'Project members'}
+                </span>
+              </div>
+            </article>
+          ))}
+        </div>
+        {!sources.length && (
+          <Empty
+            title={search ? 'No matching sources' : 'A clear paper trail starts here'}
+            text={
+              search
+                ? 'Try a title or source ID.'
+                : 'Upload TXT or Markdown, or paste a transcript. Your sample projects remain separate.'
+            }
+            action={
+              !search && (
+                <button className="button primary" onClick={() => setAdding(true)}>
+                  Add the first source
+                </button>
+              )
+            }
+          />
+        )}
+        <div className="panel-footer">
+          TXT and Markdown are read locally. PDF / OCR and AI extraction are planned capabilities,
+          not active integrations.
+        </div>
+      </section>
+      <Modal
+        open={adding}
+        onClose={() => setAdding(false)}
+        title="Add knowledge"
+        description="Your source stays in this browser. Use non-sensitive demo material."
+      >
+        <div className="segmented" aria-label="Source type">
           <button
-            type="button"
-            className="btn btn-primary btn-sm"
-            style={{ marginLeft: 'auto' }}
-            onClick={() => setShowAdd((v) => !v)}
+            className={mode === 'source' ? 'selected' : ''}
+            onClick={() => {
+              setMode('source');
+              setKind('text');
+              setTranscriptionOf(undefined);
+            }}
           >
-            <Plus size={13} /> {showAdd ? 'Close' : 'Add Source'}
+            Document / text
+          </button>
+          <button
+            className={mode === 'transcript' ? 'selected' : ''}
+            onClick={() => {
+              setMode('transcript');
+              setKind('transcript');
+              setTranscriptionOf(undefined);
+            }}
+          >
+            Meeting transcript
           </button>
         </div>
-      </div>
-
-      {showAdd && (
-        <form onSubmit={handleAdd} className="callout stack-md">
-          <div style={{ width: '100%' }} className="stack-md">
-            <div
-              style={{
-                display: 'flex',
-                justifyContent: 'space-between',
-                alignItems: 'center',
-              }}
-            >
-              <strong>Add New Source (Text PDF, Markdown, Plain Text)</strong>
-              <span className="badge badge-muted">No OCR / No Auto-Filing</span>
-            </div>
-
-            <div className="grid-2">
+        <form
+          className="form-stack"
+          onSubmit={(e) => {
+            e.preventDefault();
+            const result =
+              mode === 'source'
+                ? w.command({
+                    type: 'addSource',
+                    input: { title, content, kind, visibility, transcriptionOf },
+                  })
+                : w.command({
+                    type: 'transcript',
+                    input: { title, content, meetingDate: date, visibility },
+                  });
+            if (result.ok) {
+              setAdding(false);
+              setTitle('');
+              setContent('');
+              setKind('text');
+              setMode('source');
+              setTranscriptionOf(undefined);
+              setPdfName('');
+              setError('');
+              if (result.recordId)
+                w.navigation.openRecord({
+                  projectId: w.activeProjectId,
+                  kind: 'source',
+                  id: result.recordId,
+                });
+            } else setError(result.message);
+          }}
+        >
+          {mode === 'source' && (
+            <label className="upload-area">
+              <Upload size={24} />
+              <strong>Choose a local file</strong>
+              <span>TXT, MD or PDF · Up to 1 MB</span>
               <input
-                type="text"
-                placeholder="Source title..."
-                value={title}
-                onChange={(e) => setTitle(e.target.value)}
-              />
-              <div className="grid-2">
-                <select
-                  value={kind}
-                  onChange={(e) =>
-                    setKind(e.target.value as ProjectSource['kind'])
+                type="file"
+                accept=".txt,.md,.pdf"
+                aria-label="Upload source file"
+                onChange={async (e) => {
+                  const file = e.target.files?.[0];
+                  if (!file) return;
+                  setBusy(true);
+                  setError('');
+                  try {
+                    const result = await readLocalFile(file);
+                    setTitle(file.name);
+                    setContent(result.content);
+                    setKind(result.kind);
+                    setPdfName(result.unsupported ? file.name : '');
+                    setTranscriptionOf(undefined);
+                  } catch (err) {
+                    setError(err instanceof Error ? err.message : 'Unable to read file.');
+                  } finally {
+                    setBusy(false);
                   }
-                >
-                  <option value="markdown">Policy / Markdown</option>
-                  <option value="pdf">PDF (Text)</option>
-                  <option value="transcript">Transcript</option>
-                  <option value="text">Plain Text</option>
-                </select>
-                <select
-                  value={visibility}
-                  onChange={(e) =>
-                    setVisibility(e.target.value as SourceVisibility)
-                  }
-                >
-                  <option value="Project Members">Project Members</option>
-                  <option value="Manager / Restricted">
-                    Manager / Restricted
-                  </option>
-                </select>
-              </div>
-            </div>
-
-            <div
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: 14,
-                flexWrap: 'wrap',
-              }}
-            >
-              <label className="btn btn-sm">
-                <Upload size={13} /> Choose .txt / .md / .pdf
-                <input
-                  type="file"
-                  accept=".txt,.md,.pdf"
-                  onChange={handleFileChange}
-                  style={{ display: 'none' }}
-                />
-              </label>
-              <label
-                style={{
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: 6,
-                  fontSize: 12.5,
-                  color: 'var(--text-secondary)',
                 }}
-              >
-                <input
-                  type="checkbox"
-                  checked={isScanned}
-                  onChange={(e) => setIsScanned(e.target.checked)}
-                />
-                Simulate scanned/unreadable PDF
-              </label>
-            </div>
-
-            <textarea
-              rows={4}
-              value={content}
-              disabled={isScanned}
-              onChange={(e) => setContent(e.target.value)}
-              placeholder={
-                isScanned
-                  ? 'Scanned PDF selected (no selectable text layer).'
-                  : 'Paste source text...'
-              }
+              />
+            </label>
+          )}
+          <Field label="Source title">
+            <input
+              required
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              placeholder="e.g. Weekly delivery sync"
             />
-
-            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
-              <button type="submit" className="btn btn-primary btn-sm">
-                Save Source
-              </button>
-            </div>
-          </div>
-        </form>
-      )}
-
-      {feedback && (
-        <div className="callout callout-amber">
-          <span className="callout-icon">
-            <Info size={16} />
-          </span>
-          <span style={{ fontSize: 13 }}>{feedback}</span>
-        </div>
-      )}
-
-      {/* Notion Database Table of Sources */}
-      <div className="db-section">
-        <div className="db-toolbar">
-          <h2 className="db-title">Sources Database</h2>
-          <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>
-            Click any row to open Side-Peek
-          </span>
-        </div>
-        <div className="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>Source Name</th>
-                <th>Type</th>
-                <th>Visibility</th>
-                <th>Status</th>
-                <th>Version</th>
-              </tr>
-            </thead>
-            <tbody>
-              {sources.map((src) => {
-                const permitted = isSourceVisible(src);
-                return (
-                  <tr
-                    key={src.id}
-                    className="clickable-row"
-                    onClick={() => setPeekSourceId(src.id)}
-                  >
-                    <td>
-                      <div style={{ fontWeight: 600 }}>
-                        {permitted ? src.title : 'Restricted Source'}
-                      </div>
-                      <div className="mono" style={{ color: 'var(--text-muted)' }}>
-                        {src.id} · {permitted ? src.locator : 'Hidden'}
-                      </div>
-                    </td>
-                    <td>
-                      <span className="badge badge-muted">
-                        {src.kind === 'pdf'
-                          ? 'PDF'
-                          : src.kind === 'transcript'
-                            ? 'Transcript'
-                            : 'Policy'}
-                      </span>
-                    </td>
-                    <td>
-                      <VisibilityBadge visibility={src.visibility} />
-                    </td>
-                    <td>
-                      <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-                        <IngestionBadge status={src.ingestionStatus} />
-                        {src.removed && (
-                          <span className="badge badge-err">REDACTED</span>
-                        )}
-                      </div>
-                    </td>
-                    <td className="mono">{src.version}</td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
-      </div>
-
-      {/* Notion Right Side-Peek Drawer */}
-      {peekSource && (
-        <div className="peek-backdrop" onClick={() => setPeekSourceId(null)}>
-          <div className="peek-drawer" onClick={(e) => e.stopPropagation()}>
-            <div
-              style={{
-                display: 'flex',
-                justifyContent: 'space-between',
-                alignItems: 'center',
-              }}
-            >
-              <span className="mono" style={{ color: 'var(--text-muted)' }}>
-                {peekSource.id} · {peekSource.version}
-              </span>
-              <button
-                type="button"
-                className="btn btn-sm"
-                onClick={() => setPeekSourceId(null)}
-              >
-                <X size={14} />
-              </button>
-            </div>
-
-            {!isSourceVisible(peekSource) ? (
-              <div className="callout callout-purple">
-                <span className="callout-icon">
-                  <Lock size={17} />
-                </span>
-                <div>
-                  <strong>Restricted Access:</strong> This source is marked{' '}
-                  <code>Manager / Restricted</code>. Switch to{' '}
-                  <strong>Manager</strong> to read or confirm decisions.
-                </div>
-              </div>
-            ) : (
-              <>
-                <h2 style={{ margin: 0, fontSize: 20 }}>{peekSource.title}</h2>
-                <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-                  <VisibilityBadge visibility={peekSource.visibility} />
-                  <IngestionBadge status={peekSource.ingestionStatus} />
-                </div>
-
-                {peekSource.removed ? (
-                  <div className="callout callout-red">
-                    <span className="callout-icon">
-                      <AlertTriangle size={16} />
-                    </span>
-                    <div style={{ fontSize: 13 }}>
-                      <strong>Removed &amp; Redacted:</strong>{' '}
-                      {dependentProposals.length} proposal(s) and{' '}
-                      {dependentTasks.length} task(s) are blocked until
-                      re-established.
-                    </div>
-                  </div>
-                ) : peekSource.ingestionStatus !== 'Ready' ? (
-                  <div className="callout callout-red">
-                    <span className="callout-icon">
-                      <AlertTriangle size={16} />
-                    </span>
-                    <div style={{ fontSize: 13 }}>
-                      <strong>{peekSource.ingestionStatus}:</strong>{' '}
-                      {peekSource.errorDetail}
-                    </div>
-                  </div>
-                ) : (
-                  <pre
-                    style={{
-                      margin: 0,
-                      padding: 14,
-                      background: 'var(--bg-callout-gray)',
-                      border: '1px solid var(--border-hairline)',
-                      borderRadius: 6,
-                      whiteSpace: 'pre-wrap',
-                      lineHeight: 1.6,
-                      maxHeight: 240,
-                      overflowY: 'auto',
-                    }}
-                  >
-                    {peekSource.content}
-                  </pre>
-                )}
-
-                {!peekSource.removed &&
-                  peekSource.ingestionStatus === 'Ready' && (
-                    <div className="stack-sm">
-                      <strong style={{ fontSize: 13.5 }}>
-                        Confirm Initial Approved Decision
-                      </strong>
-                      <input
-                        type="text"
-                        placeholder="Task title..."
-                        value={confirmTitle}
-                        onChange={(e) => setConfirmTitle(e.target.value)}
-                        disabled={role !== 'Manager'}
-                      />
-                      <div className="grid-2">
-                        <input
-                          type="text"
-                          placeholder="Owner..."
-                          value={confirmOwner}
-                          onChange={(e) => setConfirmOwner(e.target.value)}
-                          disabled={role !== 'Manager'}
-                        />
-                        <input
-                          type="date"
-                          value={confirmDueDate}
-                          onChange={(e) => setConfirmDueDate(e.target.value)}
-                          disabled={role !== 'Manager'}
-                        />
-                      </div>
-                      <input
-                        type="text"
-                        placeholder="Cited passage..."
-                        value={confirmPassage}
-                        onChange={(e) => setConfirmPassage(e.target.value)}
-                        disabled={role !== 'Manager'}
-                      />
-                      <button
-                        type="button"
-                        className="btn btn-primary btn-sm"
-                        disabled={
-                          role !== 'Manager' ||
-                          !confirmTitle.trim() ||
-                          !confirmOwner.trim()
-                        }
-                        onClick={() => {
-                          confirmInitialDecision({
-                            sourceId: peekSource.id,
-                            title: confirmTitle,
-                            owner: confirmOwner,
-                            dueDate: confirmDueDate,
-                            passage: confirmPassage,
-                          });
-                          setConfirmTitle('');
-                          setConfirmOwner('');
-                          setConfirmPassage('');
-                        }}
-                      >
-                        <CheckCircle2 size={13} /> Confirm Decision
-                      </button>
-                    </div>
-                  )}
-
-                {!peekSource.removed && (
-                  <div
-                    style={{
-                      paddingTop: 12,
-                      borderTop: '1px solid var(--border-hairline)',
-                      display: 'flex',
-                      justifyContent: 'space-between',
-                      alignItems: 'center',
-                    }}
-                  >
-                    <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>
-                      Linked: {dependentProposals.length} proposal(s),{' '}
-                      {dependentTasks.length} task(s)
-                    </span>
-                    <button
-                      type="button"
-                      className="btn btn-danger btn-sm"
-                      disabled={role !== 'Manager'}
-                      onClick={() => removeSource(peekSource.id)}
-                    >
-                      <Trash2 size={13} /> Remove &amp; Redact
-                    </button>
-                  </div>
-                )}
-              </>
+          </Field>
+          <div className="form-grid">
+            <Field label="Visibility">
+              <AppSelect
+                value={visibility}
+                onValueChange={(value) => setVisibility(value as SourceVisibility)}
+                options={
+                  w.role === 'Manager'
+                    ? ['Project Members', 'Manager / Restricted']
+                    : ['Project Members']
+                }
+              />
+            </Field>
+            {mode === 'transcript' && (
+              <Field label="Meeting date">
+                <input
+                  type="date"
+                  required
+                  value={date}
+                  onChange={(e) => setDate(e.target.value)}
+                />
+              </Field>
             )}
           </div>
-        </div>
-      )}
-    </div>
+          {kind === 'pdf' ? (
+            <div className="callout warning">
+              This PDF will be recorded as unsupported. Its filename will never be treated as
+              evidence. Switch to pasted text to add a verified transcription.
+              <button
+                className="text-link"
+                type="button"
+                onClick={() => {
+                  setKind('text');
+                  setTranscriptionOf(pdfName || title);
+                }}
+              >
+                Use pasted text
+              </button>
+            </div>
+          ) : (
+            <Field
+              label={mode === 'transcript' ? 'Transcript text' : 'Source text'}
+              hint="Original lines and wording are preserved."
+            >
+              <textarea
+                required
+                rows={8}
+                value={content}
+                onChange={(e) => setContent(e.target.value)}
+                placeholder={
+                  mode === 'transcript'
+                    ? 'TASK-101 due 2027-01-10\nNew task: "Prepare report" owner: Nadia Rahman due 2027-01-12'
+                    : 'Paste your document or verified transcription…'
+                }
+              />
+            </Field>
+          )}
+          {mode === 'transcript' && (
+            <div className="callout">
+              The demo parser accepts one explicit line in the format{' '}
+              <code>TASK-101 due YYYY-MM-DD</code> or{' '}
+              <code>New task: "Title" owner: Name due YYYY-MM-DD</code>. Unknown owners and
+              ambiguous dates require review. It does not perform AI transcription or infer
+              commitments.
+            </div>
+          )}
+          {error && (
+            <p className="form-error" role="alert">
+              {error}
+            </p>
+          )}
+          <div className="form-actions">
+            <button className="button secondary" type="button" onClick={() => setAdding(false)}>
+              Cancel
+            </button>
+            <button className="button primary" disabled={busy}>
+              {busy
+                ? 'Reading file…'
+                : mode === 'transcript'
+                  ? 'Save & prepare proposals'
+                  : 'Save source'}
+            </button>
+          </div>
+        </form>
+      </Modal>
+    </>
   );
-};
+}

@@ -1,398 +1,249 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import {
-  AlertTriangle,
   ArrowRight,
-  ChevronDown,
-  ChevronRight,
-  ClipboardList,
-  Clock,
-  LayoutDashboard,
-  Lock,
-  Mail,
-  RefreshCw,
-  Scale,
-  X,
+  ArrowUpRight,
+  CheckCheck,
+  FileText,
+  ListChecks,
+  Send,
+  ShieldAlert,
 } from 'lucide-react';
-import {
-  DetectiveBadge,
-  ThreeTrackBadges,
-} from '../components/StateBadges';
 import { useWorklore } from '../store/WorkloreContext';
+import { isOpen } from '../domain/model';
+import { Badge, Empty, PageHead, RecordLink } from '../ui/primitives';
 
-export const CommandPage: React.FC = () => {
-  const {
-    activeProject,
-    role,
-    tasks,
-    proposals,
-    alerts,
-    outbox,
-    isTaskVisible,
-    isProposalVisible,
-    isAlertVisible,
-    isOutboxVisible,
-    setActiveTab,
-    draftOutboxFromAlert,
-    rejectProposal,
-    resetSample,
-  } = useWorklore();
-
-  const [peekAlertId, setPeekAlertId] = useState<string | null>(null);
-  const [whatChangedOpen, setWhatChangedOpen] = useState(true);
-
-  const visibleTasks = tasks.filter(isTaskVisible).filter((t) => !t.redacted);
-  const visibleProposals = proposals.filter(isProposalVisible);
-  const visibleAlerts = alerts.filter(isAlertVisible);
-  const queuedOutbox = outbox
-    .filter(isOutboxVisible)
-    .filter((o) => o.state !== 'Sent');
-
-  const pendingReviews = visibleProposals.filter(
+export function CommandPage() {
+  const w = useWorklore();
+  const [question, setQuestion] = useState('');
+  const pending = w.proposals.filter(isOpen);
+  const active = w.tasks.filter((t) => t.fields.status !== 'Done');
+  const failures = w.proposals.filter(
     (p) =>
-      p.proposalState === 'Awaiting Review' ||
-      p.proposalState === 'Needs Clarification'
+      p.executionState === 'Failed' &&
+      p.validity === 'Current' &&
+      !w.proposals.some((other) => other.amendsId === p.id && isOpen(other)),
   );
-
-  const restrictedHidden =
-    role === 'Member'
-      ? alerts.filter((a) => !isAlertVisible(a)).length
-      : 0;
-
-  const peekAlert = visibleAlerts.find((a) => a.id === peekAlertId) ?? null;
-
   return (
-    <div className="stack-lg">
-      {/* Notion Page Header */}
-      <div className="notion-page-header">
-        <div className="notion-title-row">
-          <LayoutDashboard size={28} />
-          <h1 className="notion-page-title">Command &amp; Detective</h1>
-        </div>
-        <p className="notion-page-subtitle">
-          {activeProject.name}: Executive brief, anomaly detection, and
-          evidence-linked updates.
-        </p>
-
-        <div className="notion-props-strip">
-          <span className="prop-chip">
-            <strong className="mono">{visibleTasks.length}</strong> Active Tasks
-          </span>
-          <span className="prop-chip">
-            <strong className="mono">{pendingReviews.length}</strong> Pending
-            Reviews
-          </span>
-          <span className="prop-chip">
-            <strong className="mono">{visibleAlerts.length}</strong> Detective
-            Alerts
-          </span>
-          <span className="prop-chip">
-            <strong className="mono">{queuedOutbox.length}</strong> Outbox
-            Drafts
-          </span>
-          {activeProject.isSample && (
-            <button
-              type="button"
-              className="btn btn-sm"
-              style={{ marginLeft: 'auto' }}
-              onClick={resetSample}
-            >
-              <RefreshCw size={12} /> Reset Sample
-            </button>
-          )}
-        </div>
-      </div>
-
-      {restrictedHidden > 0 && (
-        <div className="callout callout-purple">
-          <span className="callout-icon">
-            <Lock size={17} />
-          </span>
-          <div style={{ fontSize: 13.5 }}>
-            <strong>Restricted Access ({role} View):</strong>{' '}
-            {restrictedHidden} Manager-restricted alert(s) are hidden. Switch to{' '}
-            <strong>Manager</strong> to inspect restricted financial or security
-            items.
-          </div>
-        </div>
-      )}
-
-      {/* Chief-of-Staff Daily Briefing */}
-      <div className="callout callout-blue">
-        <span className="callout-icon">
-          <ClipboardList size={18} />
-        </span>
-        <div style={{ flex: 1 }} className="stack-sm">
-          <div
-            style={{
-              display: 'flex',
-              justifyContent: 'space-between',
-              alignItems: 'center',
-              flexWrap: 'wrap',
-              gap: 8,
-            }}
-          >
-            <strong>Chief-of-Staff Daily Briefing</strong>
-            <span className="badge badge-muted">Sample / Simulated</span>
-          </div>
-          <div style={{ fontSize: 13.5 }}>
-            <strong>What Changed:</strong> <span className="mono">DEC-002</span>{' '}
-            shifted API Schema Freeze to <span className="mono">2026-12-16</span>.{' '}
-            <strong>Blocked Work:</strong> <span className="mono">PROP-202</span>{' '}
-            is missing an owner and <span className="mono">DEC-003</span> failed
-            on a stale task version. <strong>Active Risks:</strong>{' '}
-            {visibleAlerts.length} detective alert(s) open.
-          </div>
-        </div>
-      </div>
-
-      {/* Company Detective Callout Blocks */}
-      <div className="stack-sm">
-        <div
-          style={{
-            display: 'flex',
-            justifyContent: 'space-between',
-            alignItems: 'center',
-          }}
-        >
-          <h2 style={{ margin: 0, fontSize: 15, fontWeight: 600 }}>
-            Company Detective Callouts
-          </h2>
-          <span className="badge badge-muted">Sample / Simulated</span>
-        </div>
-
-        {visibleAlerts.map((alt) => {
-          const calloutClass =
-            alt.category === 'FINANCIAL RISK' || alt.category === 'LEGAL RISK'
-              ? 'callout callout-red'
-              : 'callout callout-amber';
-          const CalloutIcon =
-            alt.category === 'FINANCIAL RISK'
-              ? AlertTriangle
-              : alt.category === 'LEGAL RISK'
-                ? Scale
-                : Clock;
-
+    <>
+      <PageHead
+        eyebrow="YOUR WORKSPACE, AT A GLANCE"
+        title="Know what needs you."
+        text={`${w.activeProject.name} · A clear view of decisions, commitments and loose ends.`}
+        action={
+          <button className="button primary" onClick={() => w.setActiveTab('knowledge')}>
+            <FileText size={17} /> Add a source
+          </button>
+        }
+      />
+      <div className="metrics-strip">
+        {[
+          [pending.length, 'Pending proposals', ListChecks, 'review'],
+          [active.length, 'Active commitments', CheckCheck, 'review'],
+          [w.alerts.length, 'Open risk signals', ShieldAlert, 'command'],
+          [
+            w.sources.filter((s) => s.ingestionStatus === 'Ready').length,
+            'Sources with readable text',
+            FileText,
+            'knowledge',
+          ],
+        ].map(([number, label, Icon, tab]) => {
+          const Glyph = Icon as typeof FileText;
           return (
-            <div key={alt.id} className={calloutClass}>
-              <span className="callout-icon">
-                <CalloutIcon size={17} />
-              </span>
-              <div style={{ flex: 1 }} className="stack-sm">
-                <div
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: 8,
-                    flexWrap: 'wrap',
-                  }}
-                >
-                  <DetectiveBadge category={alt.category} />
-                  <strong>{alt.title}</strong>
-                  <span className="mono" style={{ color: 'var(--text-muted)' }}>
-                    {alt.id} · Owner: {alt.affectedOwner}
-                  </span>
-                </div>
-
-                <div style={{ fontSize: 13.5 }}>{alt.impact}</div>
-
-                <div
-                  className="mono"
-                  style={{ fontSize: 12, color: 'var(--text-muted)' }}
-                >
-                  Source: {alt.sourceId} ({alt.sourceLocator}): &ldquo;
-                  {alt.citedLine}&rdquo;
-                </div>
-
-                <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-                  <button
-                    type="button"
-                    className="btn btn-sm"
-                    onClick={() => setPeekAlertId(alt.id)}
-                  >
-                    Open Side-Peek
-                  </button>
-                  <button
-                    type="button"
-                    className="btn btn-sm"
-                    onClick={() => draftOutboxFromAlert(alt.id, 'Email')}
-                  >
-                    <Mail size={12} /> Draft Escalation Mail
-                  </button>
-                  {alt.category === 'LEGAL RISK' && alt.linkedProposalId && (
-                    <button
-                      type="button"
-                      className="btn btn-danger btn-sm"
-                      disabled={role !== 'Manager'}
-                      onClick={() =>
-                        rejectProposal(
-                          alt.linkedProposalId!,
-                          'Rejected due to contractual SLA exposure.'
-                        )
-                      }
-                    >
-                      Reject Proposal
-                    </button>
-                  )}
-                </div>
+            <button
+              className="metric"
+              key={String(label)}
+              onClick={() => w.setActiveTab(tab as 'review' | 'command' | 'knowledge')}
+            >
+              <div className="row between">
+                <span>{String(label)}</span>
+                <Glyph size={18} />
               </div>
-            </div>
+              <strong>{String(number).padStart(2, '0')}</strong>
+              <span className="metric-foot">
+                View records <ArrowUpRight size={14} />
+              </span>
+            </button>
           );
         })}
       </div>
-
-      {/* Notion Toggle Block: What Changed Brief */}
-      <div className="toggle-block stack-sm">
-        <button
-          type="button"
-          className="toggle-summary"
-          onClick={() => setWhatChangedOpen((v) => !v)}
-        >
-          {whatChangedOpen ? (
-            <ChevronDown size={16} />
-          ) : (
-            <ChevronRight size={16} />
-          )}
-          <span>What Changed Brief ({visibleProposals.length} records)</span>
-        </button>
-
-        {whatChangedOpen && (
-          <div className="stack-sm" style={{ paddingLeft: 24, paddingTop: 6 }}>
-            {visibleProposals.slice(0, 5).map((p) => (
-              <div
-                key={p.id}
-                style={{
-                  padding: '10px 12px',
-                  border: '1px solid var(--border-hairline)',
-                  borderRadius: 6,
-                  display: 'flex',
-                  flexDirection: 'column',
-                  gap: 7,
-                }}
-              >
-                <div
-                  style={{
-                    display: 'flex',
-                    justifyContent: 'space-between',
-                    alignItems: 'center',
-                    gap: 10,
-                    flexWrap: 'wrap',
-                  }}
-                >
-                  <div>
-                    <span className="mono" style={{ fontWeight: 600 }}>
-                      {p.id}
-                    </span>{' '}
-                    <strong>
-                      {p.proposedValues.title ||
-                        p.currentApprovedValues?.title ||
-                        p.targetTaskId}
-                    </strong>
+      {!w.sources.length ? (
+        <section className="panel">
+          <Empty
+            title="Start with a source"
+            text="This project is empty. Add a document or transcript to prepare your first proposal."
+            action={
+              <button className="button primary" onClick={() => w.setActiveTab('knowledge')}>
+                Add source <ArrowRight size={16} />
+              </button>
+            }
+          />
+        </section>
+      ) : (
+        <div className="overview-grid">
+          <section className="panel">
+            <div className="section-heading">
+              <div>
+                <p className="eyebrow">HUMAN DECISIONS FIRST</p>
+                <h2>
+                  Your review queue{' '}
+                  <span className="count">{pending.length + failures.length}</span>
+                </h2>
+              </div>
+              <button className="text-link" onClick={() => w.setActiveTab('review')}>
+                View all <ArrowRight size={16} />
+              </button>
+            </div>
+            <div className="record-list">
+              {[...pending, ...failures].map((p) => (
+                <div className="review-row" key={p.id}>
+                  <span
+                    className={`row-indicator ${p.executionState === 'Failed' ? 'danger' : ''}`}
+                  />
+                  <div className="grow">
+                    <div className="row wrap">
+                      <span className="tiny">{p.id}</span>
+                      <Badge>
+                        {p.executionState === 'Failed' ? 'Failed update' : p.proposalState}
+                      </Badge>
+                    </div>
+                    <h3>
+                      {p.proposedValues.title ??
+                        w.tasks.find((t) => t.id === p.targetTaskId)?.fields.title ??
+                        'Task change'}
+                    </h3>
+                    <p>
+                      {p.uncertaintyFlags.length
+                        ? p.uncertaintyFlags.join(' · ')
+                        : p.executionState === 'Failed'
+                          ? 'The task changed. A refreshed review is required.'
+                          : `${p.currentApprovedValues?.dueDate ?? 'No date'} → ${p.proposedValues.dueDate ?? 'No date'}`}
+                    </p>
                   </div>
-                  <div style={{ display: 'flex', gap: 10 }}>
-                    <button
-                      type="button"
-                      className="link-btn mono"
-                      style={{ fontSize: 12 }}
-                      onClick={() => setActiveTab('knowledge')}
-                    >
-                      {p.sourceId}
-                    </button>
-                    <button
-                      type="button"
-                      className="link-btn"
-                      style={{ fontSize: 12.5 }}
-                      onClick={() => setActiveTab('review')}
-                    >
-                      Review
-                    </button>
-                  </div>
+                  <RecordLink className="button secondary compact" kind="proposal" id={p.id}>
+                    <span className="sr-only">Review {p.id}</span>
+                    <span aria-hidden="true">Review</span>
+                  </RecordLink>
                 </div>
-                <ThreeTrackBadges
-                  proposalState={p.proposalState}
-                  executionState={p.executionState}
-                  validity={p.validity}
-                  redacted={p.redacted}
+              ))}
+              {!pending.length && !failures.length && (
+                <Empty
+                  title="All caught up"
+                  text="Every available proposal has a decision. New meeting notes will appear here for review."
                 />
+              )}
+            </div>
+            <div className="panel-footer">
+              <ShieldAlert size={15} />
+              <span>Proposals stay separate from approved work until a manager reviews them.</span>
+            </div>
+          </section>
+          <section className="panel risk-panel">
+            <div className="section-heading">
+              <div>
+                <p className="eyebrow">COMPANY DETECTIVE</p>
+                <h2>Worth a closer look</h2>
+              </div>
+              <ShieldAlert size={21} />
+            </div>
+            {w.alerts.map((a) => (
+              <div className="risk-row" key={a.id}>
+                <div className="row between">
+                  <span className="tiny">{a.category.replaceAll('_', ' ')}</span>
+                  <Badge>{a.severity}</Badge>
+                </div>
+                <RecordLink kind="alert" id={a.id} className="risk-title">
+                  {a.title}
+                </RecordLink>
+                <p>{a.impact}</p>
+                <span className="tiny">Evidence linked · {a.sourceId}</span>
               </div>
             ))}
-          </div>
-        )}
-      </div>
-
-      {/* Notion Right Side-Peek Drawer */}
-      {peekAlert && (
-        <div className="peek-backdrop" onClick={() => setPeekAlertId(null)}>
-          <div className="peek-drawer" onClick={(e) => e.stopPropagation()}>
-            <div
-              style={{
-                display: 'flex',
-                justifyContent: 'space-between',
-                alignItems: 'center',
-              }}
-            >
-              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                <DetectiveBadge category={peekAlert.category} />
-                <span className="mono" style={{ color: 'var(--text-muted)' }}>
-                  {peekAlert.id}
-                </span>
-              </div>
-              <button
-                type="button"
-                className="btn btn-sm"
-                onClick={() => setPeekAlertId(null)}
-              >
-                <X size={14} />
-              </button>
+            {!w.alerts.length && (
+              <Empty
+                title="No open signals"
+                text="No unresolved sample risk signals are available for your role."
+              />
+            )}
+            <div className="panel-footer">
+              Sample signals support review; they are not legal or financial conclusions.
             </div>
-
-            <h2 style={{ margin: 0, fontSize: 20 }}>{peekAlert.title}</h2>
-            <div style={{ fontSize: 13.5, color: 'var(--text-secondary)' }}>
-              {peekAlert.impact}
-            </div>
-
-            <div className="callout">
-              <div style={{ fontSize: 13 }}>
-                <div
-                  className="mono"
-                  style={{ color: 'var(--text-muted)', marginBottom: 4 }}
-                >
-                  {peekAlert.sourceId} · {peekAlert.sourceLocator}
-                </div>
-                {peekAlert.citedLine}
-              </div>
-            </div>
-
-            <div style={{ fontSize: 13, color: 'var(--text-muted)' }}>
-              Owner: <strong>{peekAlert.affectedOwner}</strong>
-              <br />
-              Detected: <span className="mono">{peekAlert.detectedAt}</span>
-            </div>
-
-            <div className="stack-sm">
-              <button
-                type="button"
-                className="btn btn-primary"
-                onClick={() => {
-                  setPeekAlertId(null);
-                  setActiveTab('review');
-                }}
-              >
-                Open in Meeting Review &amp; Tasks <ArrowRight size={13} />
-              </button>
-              <button
-                type="button"
-                className="btn"
-                onClick={() => {
-                  setPeekAlertId(null);
-                  draftOutboxFromAlert(peekAlert.id, 'Email');
-                }}
-              >
-                <Mail size={13} /> Draft Escalation Mail
-              </button>
-            </div>
-          </div>
+          </section>
         </div>
       )}
-    </div>
+      <section className="panel ask-panel">
+        <div className="ask-intro">
+          <span className="icon-tile teal">
+            <Send size={20} />
+          </span>
+          <div>
+            <h2>Ask your company memory</h2>
+            <p>Current records. Traceable answers. Scoped to this project and role.</p>
+          </div>
+          <Badge tone="neutral">Demo retrieval</Badge>
+        </div>
+        <form
+          className="ask-form"
+          onSubmit={(e) => {
+            e.preventDefault();
+            w.askQuestion(question);
+            setQuestion('');
+          }}
+        >
+          <label className="sr-only" htmlFor="memory-question">
+            Ask company memory
+          </label>
+          <input
+            id="memory-question"
+            value={question}
+            onChange={(e) => setQuestion(e.target.value)}
+            placeholder="What changed about our deadlines?"
+          />
+          <button className="button primary" disabled={!question.trim()}>
+            Ask <ArrowRight size={17} />
+          </button>
+        </form>
+        <div className="question-prompts">
+          {['What changed about deadlines?', 'What is blocked?', 'Show financial risks'].map(
+            (q) => (
+              <button key={q} onClick={() => w.askQuestion(q)}>
+                {q} <ArrowUpRight size={13} />
+              </button>
+            ),
+          )}
+        </div>
+        {w.qaHistory
+          .slice(-3)
+          .reverse()
+          .map((answer) => (
+            <article className="answer" key={answer.id}>
+              <div className="row between wrap">
+                <h3>{answer.question}</h3>
+                <Badge>{answer.status}</Badge>
+              </div>
+              <p className="preserve-lines">{answer.answer}</p>
+              <div className="row wrap">
+                {answer.citations.map(
+                  (c) =>
+                    c.kind &&
+                    c.id && (
+                      <RecordLink
+                        key={`${c.id}-${c.locator}`}
+                        id={c.id}
+                        kind={c.kind}
+                        locator={c.locator}
+                      >
+                        {c.label}
+                      </RecordLink>
+                    ),
+                )}
+              </div>
+              <small>
+                Recomputed from currently available records. This is a deterministic frontend
+                demonstration, not a model response.
+              </small>
+            </article>
+          ))}
+      </section>
+    </>
   );
-};
+}

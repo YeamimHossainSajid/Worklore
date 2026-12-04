@@ -15,8 +15,7 @@ export const SEED_PROJECTS: Project[] = [
     id: 'proj-alpha',
     name: 'Project Alpha',
     code: 'ALPHA-26',
-    description:
-      'Q4 Enterprise Compliance & Partner Readiness (Sample / Simulated Episode)',
+    description: 'Q4 Enterprise Compliance & Partner Readiness (Sample / Simulated Episode)',
     isSample: true,
   },
   {
@@ -229,8 +228,7 @@ export const SEED_PROPOSALS: Proposal[] = [
     revision: 1,
     sourceId: 'SRC-01',
     sourceLocator: 'charter_v1.md · §2.2',
-    citedPassage:
-      'Maya Lin will finalize the Q4 Compliance Audit Checklist by 2026-12-18.',
+    citedPassage: 'Maya Lin will finalize the Q4 Compliance Audit Checklist by 2026-12-18.',
     operation: 'create_task',
     targetTaskId: 'TASK-101',
     targetTaskVersionAtProposal: null,
@@ -522,8 +520,7 @@ export const SEED_DETECTIVE_ALERTS: DetectiveAlert[] = [
       'Approved baseline is Dec 18; Dec 3 transcript proposes Dec 20 for two GDPR checks. Needs Manager sign-off.',
     sourceId: 'SRC-02',
     sourceLocator: 'sync_2026-12-03.txt · lines 15–18',
-    citedLine:
-      'Moving the due date from December 18 to December 20 gives us enough buffer.',
+    citedLine: 'Moving the due date from December 18 to December 20 gives us enough buffer.',
     affectedOwner: 'Maya Lin',
     linkedTaskId: 'TASK-101',
     linkedProposalId: 'PROP-201',
@@ -707,7 +704,8 @@ export const SEED_EMPLOYEES: EmployeeProfile[] = [
         date: '2025-01-14',
         category: 'Onboarding',
         title: 'Day 1 Onboarding & NDA / Security Policy Signed',
-        detail: 'Joined Platform Engineering as Senior Backend Engineer; signed NDA and SOC2 access policy.',
+        detail:
+          'Joined Platform Engineering as Senior Backend Engineer; signed NDA and SOC2 access policy.',
         refId: 'SRC-01',
       },
       {
@@ -760,7 +758,8 @@ export const SEED_EMPLOYEES: EmployeeProfile[] = [
         date: '2026-12-03',
         category: 'Detective',
         title: 'Flagged in BDT 100 Petty-Cash Variance (DET-01)',
-        detail: 'ENG-SEC-Q4 ledger logged BDT 4,200.00 against BDT 4,100.00 voucher on INV-2026-091.',
+        detail:
+          'ENG-SEC-Q4 ledger logged BDT 4,200.00 against BDT 4,100.00 voucher on INV-2026-091.',
         refId: 'DET-01',
       },
       {

@@ -1,283 +1,558 @@
-import React, { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
+  ArrowUpRight,
   BookOpen,
-  CheckSquare,
-  Home,
+  CheckCheck,
+  CircleHelp,
   LayoutDashboard,
-  Lock,
   Mail,
   Menu,
   Moon,
   Network,
   Search,
+  Settings2,
   Sun,
   Users,
+  X,
+  PanelLeftClose,
+  PanelLeftOpen,
+  UserRound,
+  ArrowRight,
 } from 'lucide-react';
-import { QuickFindModal } from './components/QuickFindModal';
-import { CommandPage } from './screens/CommandPage';
-import { GraphPage } from './screens/GraphPage';
-import { KnowledgePage } from './screens/KnowledgePage';
+import { WorkloreProvider, useWorklore } from './store/WorkloreContext';
+import type { UserRole } from './types';
+import type { RecordKind } from './domain/model';
+import { isOpen } from './domain/model';
+import { Empty, Modal } from './ui/primitives';
+import { RecordDialog } from './ui/RecordDialog';
+import { AppSelect } from './ui/Select';
 import { LandingPage } from './screens/LandingPage';
-import { OutboxMemoryPage } from './screens/OutboxMemoryPage';
-import { PeopleHistoryPage } from './screens/PeopleHistoryPage';
+import { CommandPage } from './screens/CommandPage';
+import { KnowledgePage } from './screens/KnowledgePage';
 import { ReviewTasksPage } from './screens/ReviewTasksPage';
-import { useWorklore, WorkloreProvider } from './store/WorkloreContext';
-import { PrimaryTabId, UserRole } from './types';
+import { GraphPage } from './screens/GraphPage';
+import { PeopleHistoryPage } from './screens/PeopleHistoryPage';
+import { OutboxMemoryPage } from './screens/OutboxMemoryPage';
 
-const PAGE_TREE: Array<{
-  id: PrimaryTabId;
-  icon: React.FC<{ size?: number }>;
-  label: string;
-}> = [
-  { id: 'command', icon: LayoutDashboard, label: 'Command & Detective' },
-  { id: 'knowledge', icon: BookOpen, label: 'Knowledge & Sources' },
-  { id: 'graph', icon: Network, label: 'Knowledge Graph' },
-  { id: 'review', icon: CheckSquare, label: 'Meeting Review & Tasks' },
-  { id: 'people', icon: Users, label: 'People & History' },
-  { id: 'outbox', icon: Mail, label: 'Outbox & Memory' },
-];
+const pages = [
+  { id: 'command', label: 'Overview', icon: LayoutDashboard },
+  { id: 'knowledge', label: 'Sources', icon: BookOpen },
+  { id: 'review', label: 'Review & tasks', icon: CheckCheck },
+  { id: 'graph', label: 'Knowledge graph', icon: Network },
+  { id: 'people', label: 'People & history', icon: Users },
+  { id: 'outbox', label: 'Outbox & memory', icon: Mail },
+] as const;
 
-const NotionWorkspace: React.FC = () => {
-  const {
-    projects,
-    activeProject,
-    activeProjectId,
-    setActiveProjectId,
-    activeTab,
-    setActiveTab,
-    theme,
-    toggleTheme,
-    role,
-    setRole,
-    proposals,
-    alerts,
-    outbox,
-    isProposalVisible,
-    isAlertVisible,
-    isOutboxVisible,
-  } = useWorklore();
-
-  const [inWorkspace, setInWorkspace] = useState(false);
-  const [sidebarOpen, setSidebarOpen] = useState(true);
-  const [quickFindOpen, setQuickFindOpen] = useState(false);
-
-  const handleEnterWorkspace = (
-    chosenRole?: UserRole,
-    targetTab?: PrimaryTabId
-  ) => {
-    if (chosenRole) setRole(chosenRole);
-    if (targetTab) setActiveTab(targetTab);
-    setInWorkspace(true);
-  };
-
+function Workspace() {
+  const w = useWorklore();
+  const [mobileNav, setMobileNav] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [settings, setSettings] = useState(false);
+  const [demo, setDemo] = useState(false);
+  const [account, setAccount] = useState(false);
+  const [collapsed, setCollapsed] = useState(false);
+  const [reset, setReset] = useState(false);
   useEffect(() => {
-    document.documentElement.setAttribute('data-theme', theme);
-  }, [theme]);
-
+    document.documentElement.setAttribute('data-theme', w.theme);
+  }, [w.theme]);
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
-        e.preventDefault();
-        setQuickFindOpen((v) => !v);
+    const handler = (event: KeyboardEvent) => {
+      if (
+        (event.metaKey || event.ctrlKey) &&
+        event.key.toLowerCase() === 'k' &&
+        w.navigation.workspace
+      ) {
+        event.preventDefault();
+        setSearchOpen(true);
       }
     };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, []);
-
-  const openAlerts = alerts.filter(isAlertVisible).length;
-  const pendingReviews = proposals
-    .filter(isProposalVisible)
-    .filter(
-      (p) =>
-        p.proposalState === 'Awaiting Review' ||
-        p.proposalState === 'Needs Clarification' ||
-        p.executionState === 'Failed'
-    ).length;
-  const queuedOutbox = outbox
-    .filter(isOutboxVisible)
-    .filter((o) => o.state !== 'Sent').length;
-
-  const currentPage =
-    PAGE_TREE.find((p) => p.id === activeTab) ?? PAGE_TREE[0];
-
-  if (!inWorkspace) {
-    return <LandingPage onEnterWorkspace={handleEnterWorkspace} />;
-  }
-
-  return (
-    <div className="notion-shell">
-      {/* Collapsible Left Sidebar (240px) */}
-      <aside className={`notion-sidebar ${sidebarOpen ? '' : 'collapsed'}`}>
-        <div>
-          <div className="ws-switcher">
-            <span className="ws-icon">W</span>
-            <select
-              aria-label="Workspace Project Switcher"
-              value={activeProjectId}
-              onChange={(e) => setActiveProjectId(e.target.value)}
-              style={{
-                flex: 1,
-                border: 'none',
-                background: 'transparent',
-                fontWeight: 600,
-                fontSize: 13.5,
-                padding: '2px 4px',
-              }}
-            >
-              {projects.map((p) => (
-                <option key={p.id} value={p.id}>
-                  Worklore · {p.name}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <button
-            type="button"
-            className="sidebar-btn"
-            onClick={() => setQuickFindOpen(true)}
-            style={{ marginBottom: 6 }}
-          >
-            <span style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-              <Search size={14} /> Search
-            </span>
-            <span className="sidebar-count">⌘K</span>
-          </button>
-
-          <div className="sidebar-section-label">Workspace Pages</div>
-          <nav className="stack-sm" style={{ gap: 2 }} aria-label="Workspace Pages">
-            {PAGE_TREE.map((item) => {
-              const Icon = item.icon;
-              const count =
-                item.id === 'command'
-                  ? openAlerts
-                  : item.id === 'review'
-                    ? pendingReviews
-                    : item.id === 'outbox'
-                      ? queuedOutbox
-                      : 0;
-
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  className={`sidebar-btn ${
-                    activeTab === item.id ? 'active' : ''
-                  }`}
-                  onClick={() => setActiveTab(item.id)}
-                >
-                  <span style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                    <Icon size={14} />
-                    <span>{item.label}</span>
-                  </span>
-                  {count > 0 && <span className="sidebar-count">{count}</span>}
-                </button>
-              );
-            })}
-          </nav>
-        </div>
-
-        <div
-          style={{
-            borderTop: '1px solid var(--border-hairline)',
-            paddingTop: 10,
-            fontSize: 11.5,
-            color: 'var(--text-muted)',
-            paddingLeft: 6,
+    window.addEventListener('keydown', handler);
+    return () => window.removeEventListener('keydown', handler);
+  }, [w.navigation.workspace]);
+  if (!w.navigation.workspace) return <LandingPage />;
+  const pending = w.proposals.filter(isOpen).length;
+  const nav = (
+    <nav aria-label="Workspace pages">
+      {pages.map(({ id, label, icon: Icon }) => (
+        <button
+          key={id}
+          aria-label={label}
+          title={collapsed ? label : undefined}
+          className={`nav-item ${id === w.activeTab ? 'active' : ''}`}
+          aria-current={id === w.activeTab ? 'page' : undefined}
+          onClick={() => {
+            w.setActiveTab(id);
+            setMobileNav(false);
           }}
         >
-          <div>Worklore · AetherMind 2026</div>
-          <div>UN SDG 8.2 · Sample / Simulated</div>
+          <Icon size={19} aria-hidden="true" />
+          <span>{label}</span>
+          {id === 'review' && pending > 0 && (
+            <span className="nav-count" aria-hidden="true">
+              {pending}
+            </span>
+          )}
+        </button>
+      ))}
+    </nav>
+  );
+  const Page = {
+    command: CommandPage,
+    knowledge: KnowledgePage,
+    review: ReviewTasksPage,
+    graph: GraphPage,
+    people: PeopleHistoryPage,
+    outbox: OutboxMemoryPage,
+  }[w.activeTab];
+  return (
+    <div className={`workspace ${collapsed ? 'sidebar-collapsed' : ''}`}>
+      <a
+        href="#main-content"
+        className="skip-link"
+        onClick={(e) => {
+          e.preventDefault();
+          document.getElementById('main-content')?.focus();
+        }}
+      >
+        Skip to content
+      </a>
+      <aside className="sidebar">
+        <div className="sidebar-scroll">
+          <button className="brand" onClick={w.navigation.home} aria-label="Worklore home">
+            <span className="brand-mark">
+              w<span>•</span>
+            </span>
+            <span className="brand-name">worklore</span>
+          </button>
+          <div className="workspace-label">
+            <span className="workspace-monogram">A</span>
+            <div>
+              <strong>Acme workspace</strong>
+              <span>Sample company</span>
+            </div>
+          </div>
+          <p className="nav-section-label">WORKSPACE</p>
+          {nav}
+        </div>
+        <div className="sidebar-bottom">
+          <button className="nav-item" aria-label="Demo" title="Demo" onClick={() => setDemo(true)}>
+            <CircleHelp size={18} aria-hidden="true" />
+            <span>Demo & sample data</span>
+          </button>
+          <button
+            className="nav-item"
+            aria-label="Settings"
+            title="Settings"
+            onClick={() => setSettings(true)}
+          >
+            <Settings2 size={18} aria-hidden="true" />
+            <span>Settings</span>
+          </button>
+          <button
+            className="sidebar-person"
+            aria-label="Account"
+            title="Account"
+            onClick={() => setAccount(true)}
+          >
+            <span className="avatar small">{w.role === 'Manager' ? 'EV' : 'NR'}</span>
+            <div>
+              <strong>{w.role === 'Manager' ? 'Elena Vance' : 'Nadia Rahman'}</strong>
+              <span>{w.role} preview</span>
+            </div>
+          </button>
         </div>
       </aside>
-
-      {/* Main Content Area */}
-      <div className="notion-main-wrap">
-        <header className="breadcrumb-bar">
-          <div className="breadcrumb-left">
+      <div className="workspace-main">
+        <header className="topbar">
+          <div className="row">
             <button
-              type="button"
-              className="btn btn-sm"
-              onClick={() => setSidebarOpen((v) => !v)}
-              aria-label="Toggle Sidebar"
+              className="icon-button sidebar-toggle"
+              aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+              title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+              onClick={() => setCollapsed(!collapsed)}
             >
-              <Menu size={14} />
+              {collapsed ? <PanelLeftOpen size={19} /> : <PanelLeftClose size={19} />}
             </button>
             <button
-              type="button"
-              className="btn btn-sm"
-              onClick={() => setInWorkspace(false)}
-              title="Back to Worklore Home"
+              className="icon-button mobile-only"
+              aria-label="Open navigation"
+              onClick={() => setMobileNav(true)}
             >
-              <Home size={13} />
+              <Menu size={21} />
             </button>
-            <span>{activeProject.name}</span>
-            <span>/</span>
-            <strong style={{ color: 'var(--text-primary)' }}>
-              {currentPage.label}
-            </strong>
+            <button
+              className="workspace-search"
+              aria-label="Search workspace"
+              onClick={() => setSearchOpen(true)}
+            >
+              <Search size={18} aria-hidden="true" />
+              <span>Search workspace</span>
+              <kbd>Ctrl K</kbd>
+            </button>
           </div>
-
-          <div className="breadcrumb-right">
-            <div className="role-switch" role="group" aria-label="Demo Role">
-              <button
-                type="button"
-                className={`role-btn ${role === 'Manager' ? 'active' : ''}`}
-                onClick={() => setRole('Manager')}
-              >
-                Manager
-              </button>
-              <button
-                type="button"
-                className={`role-btn ${role === 'Member' ? 'active' : ''}`}
-                onClick={() => setRole('Member')}
-              >
-                Member
-              </button>
-            </div>
-
+          <div className="topbar-controls">
+            <label className="header-select">
+              <span>Project</span>
+              <AppSelect
+                label="Project"
+                value={w.activeProjectId}
+                onValueChange={w.setActiveProjectId}
+                options={w.projects.map((p) => ({ value: p.id, label: p.name }))}
+              />
+            </label>
+            <label className="header-select">
+              <span>Preview role</span>
+              <AppSelect
+                label="Preview role"
+                value={w.role}
+                onValueChange={(value) => w.setRole(value as UserRole)}
+                options={['Manager', 'Member']}
+              />
+            </label>
             <button
-              type="button"
-              className="btn btn-sm"
-              onClick={toggleTheme}
-              title="Toggle Light / Dark Mode"
+              className="icon-button"
+              aria-label={w.theme === 'light' ? 'Use dark theme' : 'Use light theme'}
+              onClick={w.toggleTheme}
             >
-              {theme === 'light' ? <Moon size={13} /> : <Sun size={13} />}
-              <span>{theme === 'light' ? 'Dark' : 'Light'}</span>
+              {w.theme === 'light' ? <Moon size={18} /> : <Sun size={18} />}
             </button>
-
-            <span className="badge badge-priv">
-              <Lock size={11} /> Self-Hosted · Local DB Only
-            </span>
-            <span className="badge badge-muted">Sample / Simulated</span>
           </div>
         </header>
-
-        <main className="notion-canvas">
-          {activeTab === 'command' && <CommandPage />}
-          {activeTab === 'knowledge' && <KnowledgePage />}
-          {activeTab === 'graph' && <GraphPage />}
-          {activeTab === 'review' && <ReviewTasksPage />}
-          {activeTab === 'people' && <PeopleHistoryPage />}
-          {activeTab === 'outbox' && <OutboxMemoryPage />}
+        <div className="demo-bar">
+          <strong>Local demo</strong>
+          <span className="demo-bar-detail">
+            Sample data · Simulated AI, integrations and permissions
+          </span>
+          <button onClick={() => setDemo(true)}>
+            What’s real here? <ArrowUpRight size={12} />
+          </button>
+        </div>
+        <main id="main-content" tabIndex={-1} className="page-content">
+          {w.storageWarning && (
+            <div role="status" className="callout warning">
+              {w.storageWarning}
+            </div>
+          )}
+          <Page key={`${w.activeTab}:${w.activeProjectId}:${w.role}`} />
+          <footer className="workspace-footer">
+            <span>Worklore · Decisions with a paper trail.</span>
+            <span>
+              {w.activeProject.code} / {w.role.toUpperCase()} PREVIEW
+            </span>
+          </footer>
         </main>
       </div>
-
-      <QuickFindModal
-        open={quickFindOpen}
-        onClose={() => setQuickFindOpen(false)}
+      {w.notice && !w.navigation.record && (
+        <div
+          className={`toast ${w.notice.ok ? '' : 'error'}`}
+          role={w.notice.ok ? 'status' : 'alert'}
+        >
+          <span>{w.notice.message}</span>
+          <button
+            className="icon-button"
+            aria-label="Dismiss notification"
+            onClick={() => w.setNotice(null)}
+          >
+            <X size={17} />
+          </button>
+        </div>
+      )}
+      <Modal
+        open={mobileNav}
+        onClose={() => setMobileNav(false)}
+        title="Workspace navigation"
+        className="navigation-modal"
+      >
+        {nav}
+        <button
+          className="button secondary"
+          onClick={() => {
+            setMobileNav(false);
+            setDemo(true);
+          }}
+        >
+          Demo & sample data
+        </button>
+        <button
+          className="button secondary"
+          onClick={() => {
+            setMobileNav(false);
+            setSettings(true);
+          }}
+        >
+          Settings
+        </button>
+        <button
+          className="button secondary"
+          onClick={() => {
+            setMobileNav(false);
+            setAccount(true);
+          }}
+        >
+          Account
+        </button>
+      </Modal>
+      <SearchDialog
+        key={`${w.activeProjectId}:${w.role}`}
+        open={searchOpen}
+        onClose={() => setSearchOpen(false)}
       />
+      <RecordDialog />
+      <Modal
+        open={settings}
+        onClose={() => setSettings(false)}
+        title="Settings"
+        description="Adjust your local workspace."
+      >
+        <div className="detail-stack">
+          <div className="setting-row">
+            <h3>Appearance</h3>
+            <p>Choose the theme that is most comfortable for you.</p>
+            <button className="button secondary" onClick={w.toggleTheme}>
+              {w.theme === 'light' ? <Moon size={17} /> : <Sun size={17} />}
+              {w.theme === 'light' ? 'Switch to dark theme' : 'Switch to light theme'}
+            </button>
+          </div>
+          <div className="setting-row desktop-only">
+            <h3>Navigation</h3>
+            <p>Keep labels visible or collapse the sidebar to give your work more room.</p>
+            <button className="button secondary" onClick={() => setCollapsed(!collapsed)}>
+              {collapsed ? 'Show navigation labels' : 'Use compact sidebar'}
+            </button>
+          </div>
+        </div>
+      </Modal>
+      <Modal
+        open={account}
+        onClose={() => setAccount(false)}
+        title="Account"
+        description="Local demo identity"
+      >
+        <div className="detail-stack">
+          <div className="row">
+            <UserRound size={24} />
+            <div>
+              <h2>{w.role === 'Manager' ? 'Elena Vance' : 'Nadia Rahman'}</h2>
+              <p className="muted">{w.role} preview · Acme workspace</p>
+            </div>
+          </div>
+          <p>
+            No account or sign-in is connected. Use Preview role in the header to explore each role.
+            Authentication and server permissions are planned.
+          </p>
+          <button
+            className="button secondary"
+            onClick={() => {
+              setAccount(false);
+              w.navigation.home();
+            }}
+          >
+            Return to introduction
+          </button>
+        </div>
+      </Modal>
+      <Modal
+        open={demo}
+        onClose={() => {
+          setDemo(false);
+          setReset(false);
+        }}
+        title="About this prototype"
+        description="AetherMind 2026 · Industry track · Frontend mockup"
+      >
+        <div className="detail-stack">
+          <h2>Explore confidently. Know the boundaries.</h2>
+          <div className="setting-row">
+            <strong>Working in this demo</strong>
+            <p>
+              Local text uploads, review decisions, revisions, task updates, source links, graph
+              navigation, draft editing, activity history, responsive layouts and browser
+              persistence.
+            </p>
+          </div>
+          <div className="setting-row">
+            <strong>Simulated or planned</strong>
+            <p>
+              AI reasoning, private model deployment, authentication, permission enforcement on a
+              server, PDF / OCR, email delivery and real Jira / ClickUp API connections. The role
+              selector is a UI preview, not a security boundary.
+            </p>
+          </div>
+          <div className="setting-row">
+            <strong>Your local data</strong>
+            <p>
+              Workspace changes are stored in this browser. Use sample material. Clearing browser
+              storage clears your local changes; no account is created.
+            </p>
+          </div>
+          <div className="setting-row">
+            <strong>Presentation path</strong>
+            <p>
+              Review the deadline proposal → approve it → inspect the updated task → create a fresh
+              reminder → review and simulate sending. Then try a missing owner, failed update,
+              Member preview and empty Beta project.
+            </p>
+          </div>
+          <div className="danger-zone">
+            <h3>Reset {w.activeProject.name}</h3>
+            <p>
+              Restore this project’s original sample (or empty Beta). This clears its local
+              additions and review history. Other projects stay unchanged.
+            </p>
+            {w.role !== 'Manager' ? (
+              <p>A Manager preview is required to reset a project.</p>
+            ) : !reset ? (
+              <button className="button secondary" onClick={() => setReset(true)}>
+                Reset this project…
+              </button>
+            ) : (
+              <div className="row wrap">
+                <button className="button secondary" onClick={() => setReset(false)}>
+                  Keep my changes
+                </button>
+                <button
+                  className="button danger"
+                  onClick={() => {
+                    w.command({ type: 'reset', confirmed: true });
+                    setDemo(false);
+                    setReset(false);
+                  }}
+                >
+                  Confirm project reset
+                </button>
+              </div>
+            )}
+          </div>
+        </div>
+      </Modal>
     </div>
-  );
-};
-
-export function App() {
-  return (
-    <WorkloreProvider>
-      <NotionWorkspace />
-    </WorkloreProvider>
   );
 }
 
-export default App;
+function SearchDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const w = useWorklore();
+  const [query, setQuery] = useState('');
+  const [active, setActive] = useState(0);
+  const input = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (open) {
+      setQuery('');
+      setActive(0);
+    }
+  }, [open]);
+  useEffect(() => {
+    document.getElementById(`search-result-${active}`)?.scrollIntoView({ block: 'nearest' });
+  }, [active]);
+  const all: Array<{ id: string; title: string; kind: RecordKind }> = [
+    ...w.sources.map((r) => ({ id: r.id, title: r.title, kind: 'source' as const })),
+    ...w.tasks.map((r) => ({ id: r.id, title: r.fields.title, kind: 'task' as const })),
+    ...w.proposals.map((r) => ({
+      id: r.id,
+      title:
+        r.proposedValues.title ??
+        w.tasks.find((t) => t.id === r.targetTaskId)?.fields.title ??
+        'Decision',
+      kind: 'proposal' as const,
+    })),
+    ...w.alerts.map((r) => ({ id: r.id, title: r.title, kind: 'alert' as const })),
+    ...w.employees.map((r) => ({ id: r.id, title: r.name, kind: 'person' as const })),
+    ...w.outbox.map((r) => ({ id: r.id, title: r.subject, kind: 'outbox' as const })),
+    ...w.traces.map((r) => ({ id: r.id, title: r.label, kind: 'trace' as const })),
+  ];
+  const results = query.trim()
+    ? all.filter((r) => `${r.id} ${r.title}`.toLowerCase().includes(query.trim().toLowerCase()))
+    : all.slice(0, 6);
+  const choose = (r: (typeof all)[number]) => {
+    onClose();
+    w.navigation.openRecord({ projectId: w.activeProjectId, kind: r.kind, id: r.id });
+  };
+  return (
+    <Modal
+      open={open}
+      onClose={onClose}
+      title="Search workspace"
+      description={`${w.activeProject.name} · Only records available to your preview role`}
+      className="search-modal"
+      initialFocus={input}
+    >
+      <div className="search-input">
+        <Search size={20} aria-hidden="true" />
+        <input
+          ref={input}
+          type="text"
+          role="combobox"
+          aria-autocomplete="list"
+          aria-expanded={true}
+          aria-controls="workspace-search-results"
+          aria-activedescendant={results.length ? `search-result-${active}` : undefined}
+          aria-label="Find a record"
+          placeholder="Search a name, task, source or decision ID…"
+          value={query}
+          onChange={(e) => {
+            setQuery(e.target.value);
+            setActive(0);
+          }}
+          onKeyDown={(e) => {
+            if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+              e.preventDefault();
+              if (results.length)
+                setActive(
+                  (current) =>
+                    (current + (e.key === 'ArrowDown' ? 1 : -1) + results.length) % results.length,
+                );
+            }
+            if (e.key === 'Enter' && results[active]) {
+              e.preventDefault();
+              choose(results[active]);
+            }
+          }}
+        />
+      </div>
+      <div className="search-results-label">
+        {query.trim() ? `${results.length} matching records` : 'Suggested records'}
+      </div>
+      <div
+        className="search-results"
+        id="workspace-search-results"
+        role="listbox"
+        aria-label="Matching records"
+      >
+        {results.map((r, index) => (
+          <button
+            key={`${r.kind}:${r.id}`}
+            id={`search-result-${index}`}
+            role="option"
+            aria-selected={active === index}
+            onMouseMove={() => setActive(index)}
+            onClick={() => choose(r)}
+          >
+            <span className="search-kind">{r.kind}</span>
+            <div>
+              <span className="tiny">{r.id}</span>
+              <strong>{r.title}</strong>
+            </div>
+            <ArrowRight size={17} aria-hidden="true" />
+          </button>
+        ))}
+        {!results.length && (
+          <Empty
+            title="No matching records"
+            text="Try another term, or check the project and role selected."
+          />
+        )}
+      </div>
+      <div className="search-footer">
+        <span>↑ ↓ to move · Enter to open</span>
+        <span>Esc to close</span>
+      </div>
+    </Modal>
+  );
+}
+
+export default function App() {
+  return (
+    <WorkloreProvider>
+      <Workspace />
+    </WorkloreProvider>
+  );
+}
