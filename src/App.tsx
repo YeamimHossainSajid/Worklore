@@ -37,7 +37,7 @@ import { OutboxMemoryPage } from './screens/OutboxMemoryPage';
 const pages = [
   { id: 'command', label: 'Overview', icon: LayoutDashboard },
   { id: 'knowledge', label: 'Sources', icon: BookOpen },
-  { id: 'review', label: 'Review & tasks', icon: CheckCheck },
+  { id: 'review', label: 'Proposals & commitments', icon: CheckCheck },
   { id: 'graph', label: 'Knowledge graph', icon: Network },
   { id: 'people', label: 'People & history', icon: Users },
   { id: 'outbox', label: 'Outbox & memory', icon: Mail },
@@ -77,7 +77,13 @@ function Workspace() {
         <button
           key={id}
           aria-label={label}
-          title={collapsed ? label : undefined}
+          title={
+            id === 'knowledge'
+              ? `${w.sources.length} available sources`
+              : collapsed
+                ? label
+                : undefined
+          }
           className={`nav-item ${id === w.activeTab ? 'active' : ''}`}
           aria-current={id === w.activeTab ? 'page' : undefined}
           onClick={() => {
@@ -87,6 +93,11 @@ function Workspace() {
         >
           <Icon size={19} aria-hidden="true" />
           <span>{label}</span>
+          {id === 'knowledge' && (
+            <span className="nav-count" aria-hidden="true">
+              {w.sources.length}
+            </span>
+          )}
           {id === 'review' && pending > 0 && (
             <span className="nav-count" aria-hidden="true">
               {pending}
@@ -227,7 +238,11 @@ function Workspace() {
             What’s real here? <ArrowUpRight size={12} />
           </button>
         </div>
-        <main id="main-content" tabIndex={-1} className="page-content">
+        <main
+          id="main-content"
+          tabIndex={-1}
+          className={`page-content${w.activeTab === 'graph' ? ' graph-page-content' : ''}`}
+        >
           {w.storageWarning && (
             <div role="status" className="callout warning">
               {w.storageWarning}
@@ -235,7 +250,7 @@ function Workspace() {
           )}
           <Page key={`${w.activeTab}:${w.activeProjectId}:${w.role}`} />
           <footer className="workspace-footer">
-            <span>Worklore · Decisions with a paper trail.</span>
+            <span>Worklore</span>
             <span>
               {w.activeProject.code} / {w.role.toUpperCase()} PREVIEW
             </span>
@@ -459,12 +474,57 @@ function SearchDialog({ open, onClose }: { open: boolean; onClose: () => void })
     ...w.outbox.map((r) => ({ id: r.id, title: r.subject, kind: 'outbox' as const })),
     ...w.traces.map((r) => ({ id: r.id, title: r.label, kind: 'trace' as const })),
   ];
-  const results = query.trim()
-    ? all.filter((r) => `${r.id} ${r.title}`.toLowerCase().includes(query.trim().toLowerCase()))
-    : all.slice(0, 6);
-  const choose = (r: (typeof all)[number]) => {
+  const shortcuts = [
+    ...pages
+      .filter((p) => p.id !== 'review')
+      .map((p) => ({
+        id: `page-${p.id}`,
+        title: p.label,
+        kind: 'Go to' as const,
+        run: () => w.setActiveTab(p.id),
+      })),
+    ...(['proposals', 'commitments', 'history'] as const).map((view) => ({
+      id: `view-${view}`,
+      title:
+        view === 'history'
+          ? 'Decision history'
+          : view === 'proposals'
+            ? 'Proposals'
+            : 'Commitments',
+      kind: 'Go to' as const,
+      run: () => w.setWorkView(view),
+    })),
+    {
+      id: 'risks',
+      title: 'Risk signals',
+      kind: 'Go to' as const,
+      run: () => w.openSection('risks'),
+    },
+  ];
+  const needle = query.trim().toLowerCase();
+  const results = [
+    ...(needle
+      ? all.filter((r) => `${r.id} ${r.title}`.toLowerCase().includes(needle))
+      : all.slice(0, 6)),
+    ...shortcuts.filter((r) => !needle || r.title.toLowerCase().includes(needle)),
+    ...(needle
+      ? [
+          {
+            id: 'ask',
+            title: `Ask company memory: ${query.trim()}`,
+            kind: 'Ask' as const,
+            run: () => {
+              w.askQuestion(query);
+              w.openSection('ask');
+            },
+          },
+        ]
+      : []),
+  ];
+  const choose = (r: (typeof results)[number]) => {
     onClose();
-    w.navigation.openRecord({ projectId: w.activeProjectId, kind: r.kind, id: r.id });
+    if ('run' in r) r.run();
+    else w.navigation.openRecord({ projectId: w.activeProjectId, kind: r.kind, id: r.id });
   };
   return (
     <Modal
@@ -509,7 +569,7 @@ function SearchDialog({ open, onClose }: { open: boolean; onClose: () => void })
         />
       </div>
       <div className="search-results-label">
-        {query.trim() ? `${results.length} matching records` : 'Suggested records'}
+        {query.trim() ? `${results.length} results` : 'Records & shortcuts'}
       </div>
       <div
         className="search-results"

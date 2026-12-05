@@ -1,5 +1,6 @@
 import { refsIn, type projectView } from '../domain/access';
 import type { RecordKind } from '../domain/model';
+import { routeGraphEdges } from './graphRouting';
 export type GraphNode = {
   id: string;
   title: string;
@@ -11,16 +12,23 @@ export type GraphEdge = { id: string; from: string; to: string; label: string; p
 export type Graph = { nodes: GraphNode[]; edges: GraphEdge[] };
 type Size = { width: number; height: number };
 type Box = Size & { x: number; y: number };
-export function fitGraph(layout: Size, size: Size) {
+export function fitGraph(
+  layout: Size & { bounds?: Box },
+  size: Size,
+  insets = { top: 20, right: 20, bottom: 20, left: 20 },
+) {
+  const bounds = layout.bounds ?? { x: 0, y: 0, ...layout };
+  const availableWidth = Math.max(1, size.width - insets.left - insets.right);
+  const availableHeight = Math.max(1, size.height - insets.top - insets.bottom);
   const scale = Math.min(
     1,
-    Math.max(1, size.width - 40) / layout.width,
-    Math.max(1, size.height - 40) / layout.height,
+    availableWidth / Math.max(1, bounds.width),
+    availableHeight / Math.max(1, bounds.height),
   );
   return {
     scale,
-    x: (size.width - layout.width * scale) / 2,
-    y: (size.height - layout.height * scale) / 2,
+    x: insets.left + (availableWidth - bounds.width * scale) / 2 - bounds.x * scale,
+    y: insets.top + (availableHeight - bounds.height * scale) / 2 - bounds.y * scale,
   };
 }
 export function centerGraphNode(n: Box, size: Size, currentScale: number) {
@@ -189,37 +197,27 @@ export function layoutGraph(graph: Graph) {
       height,
     };
   });
-  const positions = new Map(nodes.map((n) => [n.id, n]));
-  let track = 0;
-  const port = (id: string, edgeId: string) => {
-    const links = graph.edges.filter((e) => e.from === id || e.to === id);
-    return 20 + ((links.findIndex((e) => e.id === edgeId) + 1) * 72) / (links.length + 1);
-  };
-  const edges = graph.edges.map((e, i) => {
-    const a = positions.get(e.from)!,
-      b = positions.get(e.to)!;
-    const forward = b.column > a.column;
-    const start = { x: a.x + width, y: a.y + port(a.id, e.id) };
-    const end = { x: forward ? b.x : b.x + width, y: b.y + port(b.id, e.id) };
-    const channel = 24 + ((i + 1) * 80) / (graph.edges.length + 1);
-    const xa = start.x + channel;
-    let points: { x: number; y: number }[];
-    if (b.x === a.x + pitch || b.column === a.column) {
-      points = [start, { x: xa, y: start.y }, { x: xa, y: end.y }, end];
-    } else {
-      const y = 62 + track++ * 10;
-      const xb = forward ? end.x - 24 - channel / 2 : end.x + 24 + channel / 2;
-      points = [start, { x: xa, y: start.y }, { x: xa, y }, { x: xb, y }, { x: xb, y: end.y }, end];
-    }
-    return {
-      ...e,
-      points,
-      path: points.map((p, index) => `${index ? 'L' : 'M'} ${p.x} ${p.y}`).join(' '),
-    };
-  });
+  const edges = routeGraphEdges(nodes, graph.edges);
+  const content = [
+    ...nodes.flatMap((n) => [
+      { x: n.x, y: n.y },
+      { x: n.x + n.width, y: n.y + n.height },
+    ]),
+    ...edges.flatMap((e) => e.points),
+  ];
+  const left = Math.min(...content.map((p) => p.x));
+  const topBound = Math.min(...content.map((p) => p.y));
   return {
     nodes,
     edges,
+    bounds: content.length
+      ? {
+          x: left,
+          y: topBound,
+          width: Math.max(...content.map((p) => p.x)) - left,
+          height: Math.max(...content.map((p) => p.y)) - topBound,
+        }
+      : { x: 0, y: 0, width: 420, height: 420 },
     width: Math.max(420, ...nodes.map((n) => n.x + width + 140)),
     height: Math.max(420, ...nodes.map((n) => n.y + height + 70)),
   };

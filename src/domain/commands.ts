@@ -25,7 +25,8 @@ export function execute(state: WorkspaceState, actor: Actor, command: Command): 
   const fail = (message: string): Result => ({ state, ok: false, message });
   const handled = operations(state, actor, command);
   if (handled) return handled;
-  if (actor.role !== 'Manager') return fail('Manager review is required for this action.');
+  if (actor.role !== 'Manager' && command.type !== 'edit')
+    return fail('Manager review is required for this action.');
   const v = projectView(state, actor);
   if (command.type === 'reset') {
     if (!command.confirmed) return fail('Confirm reset of this project first.');
@@ -72,6 +73,8 @@ export function execute(state: WorkspaceState, actor: Actor, command: Command): 
   if (!('id' in command)) return fail('Record required.');
   const found = v.proposals.find((p) => p.id === command.id);
   if (!found || found.redacted) return fail('Record is unavailable in this project or role.');
+  if (actor.role !== 'Manager' && !isOpen(found))
+    return fail('Members may edit current unfinalized drafts only.');
   const s = structuredClone(state);
   const p = s.proposals.find((p) => p.id === found.id)!;
   const task = s.tasks.find((t) => t.id === p.targetTaskId && t.projectId === actor.projectId);

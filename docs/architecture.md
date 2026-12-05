@@ -20,21 +20,22 @@ flowchart LR
 
 ## File responsibilities
 
-| Area                                        | Responsibility                                                                                                  |
-| ------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
-| `src/domain/model.ts`, `src/types.ts`       | Frontend simulation records, actor, command and result contracts                                                |
-| `src/domain/commands.ts`                    | Review transitions, revision checks, task version validation, amendments, supersession and project reset        |
-| `src/domain/operations.ts`                  | Source intake, manual baseline proposals, connector simulations and reviewed communication                      |
-| `src/domain/ingestion.ts`                   | Actual local text-file reading and explicit transcript parser with original line numbers                        |
-| `src/domain/access.ts`                      | Recursive record dependencies, project/role projection, draft evidence freshness and sanitized people summaries |
-| `src/domain/projections.ts`                 | Current, source-linked demo answers; insufficient evidence instead of fabricated answers                        |
-| `src/domain/seed.ts`                        | Normalizes the original illustrative episode into coherent names, citations and external references             |
-| `src/domain/persistence.ts`                 | Runtime validation of saved demo state and explicit recovery                                                    |
-| `src/store/WorkloreContext.tsx`             | React adapter, synchronous command ordering, current projections, notices and persistence                       |
-| `src/ui/navigation.ts`                      | Hash routes containing project, section, record kind, record ID and optional passage                            |
-| `src/ui/primitives.tsx`, `RecordDialog.tsx` | Accessible common controls and evidence/detail workflows                                                        |
-| `src/screens/`                              | Landing and all six workspace areas                                                                             |
-| `src/index.css`                             | Blue primary actions, neutral theme tokens, local Inter fonts, light/dark themes and responsive layouts         |
+| Area                                                            | Responsibility                                                                                                  |
+| --------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| `src/domain/model.ts`, `src/types.ts`                           | Frontend simulation records, actor, command and result contracts                                                |
+| `src/domain/commands.ts`                                        | Review transitions, revision checks, task version validation, amendments, supersession and project reset        |
+| `src/domain/operations.ts`                                      | Source intake, manual baseline proposals, connector simulations and reviewed communication                      |
+| `src/domain/ingestion.ts`                                       | Actual local text-file reading and explicit transcript parser with original line numbers                        |
+| `src/domain/access.ts`                                          | Recursive record dependencies, project/role projection, draft evidence freshness and sanitized people summaries |
+| `src/domain/projections.ts`                                     | Current, source-linked demo answers; insufficient evidence instead of fabricated answers                        |
+| `src/domain/seed.ts`                                            | Normalizes the original illustrative episode into coherent names, citations and external references             |
+| `src/domain/persistence.ts`                                     | Runtime validation of saved demo state and explicit recovery                                                    |
+| `src/store/WorkloreContext.tsx`                                 | React adapter, synchronous command ordering, current projections, notices and persistence                       |
+| `src/ui/navigation.ts`                                          | Hash routes containing project, section, record kind, record ID and optional passage                            |
+| `src/ui/primitives.tsx`, `RecordDialog.tsx`                     | Accessible common controls and evidence/detail workflows                                                        |
+| `src/ui/graphModel.ts`, `graphRouting.ts`, `graphNavigation.ts` | Visible-record graph, obstacle-aware connection routes, viewport fitting, and pointer/keyboard navigation       |
+| `src/screens/`                                                  | Landing and all six workspace areas                                                                             |
+| `src/index.css`                                                 | Blue primary actions, neutral theme tokens, local Inter fonts, light/dark themes and responsive layouts         |
 
 ## Behavior invariants
 

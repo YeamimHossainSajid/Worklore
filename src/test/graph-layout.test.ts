@@ -10,6 +10,17 @@ import {
 } from '../ui/graphModel';
 
 describe('scoped graph and routing', () => {
+  it('fits the actual content bounds rather than empty space around the graph', () => {
+    const layout = {
+      width: 2400,
+      height: 3000,
+      bounds: { x: 300, y: 900, width: 1000, height: 500 },
+    };
+    const transform = fitGraph(layout, { width: 600, height: 400 });
+    expect(transform.scale).toBeCloseTo(0.56);
+    expect(transform.x).toBeCloseTo(-148);
+    expect(transform.y).toBeCloseTo(-444);
+  });
   it('describes pending, applied, rejected and failed replacement arrows in their actual direction', () => {
     const view = projectView(createSeed(), { projectId: 'proj-alpha', role: 'Manager' });
     const graph = buildGraph(view);

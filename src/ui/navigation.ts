@@ -13,6 +13,12 @@ export const recordTab: Record<RecordKind, PrimaryTabId> = {
   person: 'people',
   trace: 'outbox',
 };
+export interface RouteContext {
+  view?: string;
+  filter?: string;
+  section?: string;
+  returnTab?: PrimaryTabId;
+}
 function readRoute() {
   const params = new URLSearchParams(window.location.hash.split('?')[1]);
   const projectId = params.get('project') === 'proj-beta' ? 'proj-beta' : 'proj-alpha';
@@ -23,6 +29,12 @@ function readRoute() {
     workspace: window.location.hash.startsWith('#/workspace'),
     projectId,
     tab: tabs.includes(tab) ? tab : ('command' as PrimaryTabId),
+    view: params.get('view') ?? undefined,
+    filter: params.get('filter') ?? undefined,
+    section: params.get('section') ?? undefined,
+    returnTab: tabs.includes(params.get('returnTab') as PrimaryTabId)
+      ? (params.get('returnTab') as PrimaryTabId)
+      : undefined,
     record:
       id && kinds.includes(kind)
         ? ({ projectId, kind, id, locator: params.get('locator') ?? undefined } as Destination)
@@ -43,8 +55,14 @@ export function useNavigation() {
       window.removeEventListener('popstate', update);
     };
   }, []);
-  const navigate = (projectId: string, tab: PrimaryTabId, record?: Destination) => {
+  const navigate = (
+    projectId: string,
+    tab: PrimaryTabId,
+    record?: Destination,
+    context: RouteContext = {},
+  ) => {
     const params = new URLSearchParams({ project: projectId, tab });
+    for (const [key, value] of Object.entries(context)) if (value) params.set(key, value);
     if (record) {
       params.set('kind', record.kind);
       params.set('id', record.id);
@@ -57,8 +75,26 @@ export function useNavigation() {
   return {
     ...route,
     navigate,
-    openRecord: (record: Destination) => navigate(record.projectId, recordTab[record.kind], record),
-    closeRecord: () => navigate(route.projectId, route.tab),
+    openRecord: (record: Destination) =>
+      navigate(
+        record.projectId,
+        recordTab[record.kind],
+        record,
+        record.projectId === route.projectId
+          ? {
+              view: route.view,
+              filter: route.filter,
+              section: route.section,
+              returnTab: route.returnTab ?? route.tab,
+            }
+          : {},
+      ),
+    closeRecord: () =>
+      navigate(route.projectId, route.returnTab ?? route.tab, undefined, {
+        view: route.view,
+        filter: route.filter,
+        section: route.section,
+      }),
     home: () => {
       window.history.pushState(null, '', '#/');
       setRoute(readRoute());

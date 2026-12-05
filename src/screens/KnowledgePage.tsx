@@ -1,15 +1,28 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { FileText, LockKeyhole, Plus, Search, Upload } from 'lucide-react';
 import { useWorklore } from '../store/WorkloreContext';
 import { readLocalFile } from '../domain/ingestion';
 import { AppSelect } from '../ui/Select';
+import { sourcePreview } from '../ui/sourcePreview';
 import type { ProjectSource, SourceVisibility } from '../types';
 import { Badge, Empty, Field, Modal, PageHead, RecordLink, dateLabel } from '../ui/primitives';
 
 export function KnowledgePage() {
   const w = useWorklore();
   const [adding, setAdding] = useState(false);
-  const [mode, setMode] = useState<'source' | 'transcript'>('source');
+  const routedForm = w.navigation.section === 'meeting-notes' && !w.navigation.record;
+  const [mode, setMode] = useState<'source' | 'transcript'>(
+    w.navigation.section === 'meeting-notes' ? 'transcript' : 'source',
+  );
+  useEffect(() => {
+    if (routedForm) {
+      setMode('transcript');
+    }
+  }, [routedForm]);
+  const closeAdding = () => {
+    setAdding(false);
+    if (w.navigation.section) w.navigation.navigate(w.activeProjectId, 'knowledge');
+  };
   const [title, setTitle] = useState('');
   const [content, setContent] = useState('');
   const [kind, setKind] = useState<ProjectSource['kind']>('text');
@@ -26,9 +39,8 @@ export function KnowledgePage() {
   return (
     <>
       <PageHead
-        eyebrow="KNOWLEDGE & SOURCES"
-        title="Knowledge starts here."
-        text="Keep the original evidence close. Add a source, then turn an explicit commitment into a reviewed proposal."
+        title="Sources"
+        text="Add evidence and prepare a reviewed proposal."
         action={
           <button className="button primary" onClick={() => setAdding(true)}>
             <Plus size={17} /> Add source
@@ -67,10 +79,15 @@ export function KnowledgePage() {
                   {s.title}
                 </RecordLink>
               </h3>
-              <p>
-                {s.ingestionStatus === 'Ready'
-                  ? s.content.replace(/[#§]/g, '').slice(0, 120) + '…'
-                  : 'PDF text is not available in this demo. Add a verified transcription to continue.'}
+              <p className="source-preview">
+                <span className="source-preview-label">
+                  {s.ingestionStatus === 'Ready' ? 'Excerpt' : 'Text unavailable'}
+                </span>
+                <span className="source-preview-text">
+                  {s.ingestionStatus === 'Ready'
+                    ? sourcePreview(s.content) || 'No readable text in this source.'
+                    : 'PDF text is not available in this demo. Add a verified transcription to continue.'}
+                </span>
               </p>
               <div className="source-meta">
                 <span>{dateLabel(s.uploadedAt)}</span>
@@ -105,8 +122,8 @@ export function KnowledgePage() {
         </div>
       </section>
       <Modal
-        open={adding}
-        onClose={() => setAdding(false)}
+        open={adding || routedForm}
+        onClose={closeAdding}
         title="Add knowledge"
         description="Your source stays in this browser. Use non-sensitive demo material."
       >
@@ -155,12 +172,17 @@ export function KnowledgePage() {
               setTranscriptionOf(undefined);
               setPdfName('');
               setError('');
-              if (result.recordId)
-                w.navigation.openRecord({
-                  projectId: w.activeProjectId,
-                  kind: 'source',
-                  id: result.recordId,
-                });
+              w.navigation.navigate(
+                w.activeProjectId,
+                'knowledge',
+                result.recordId
+                  ? {
+                      projectId: w.activeProjectId,
+                      kind: 'source',
+                      id: result.recordId,
+                    }
+                  : undefined,
+              );
             } else setError(result.message);
           }}
         >
@@ -273,7 +295,7 @@ export function KnowledgePage() {
             </p>
           )}
           <div className="form-actions">
-            <button className="button secondary" type="button" onClick={() => setAdding(false)}>
+            <button className="button secondary" type="button" onClick={closeAdding}>
               Cancel
             </button>
             <button className="button primary" disabled={busy}>

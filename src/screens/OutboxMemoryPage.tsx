@@ -16,9 +16,8 @@ export function OutboxMemoryPage() {
   return (
     <>
       <PageHead
-        eyebrow="OUTBOX & MEMORY"
-        title="Close the loop. Keep the story."
-        text="Review outgoing messages and revisit the source, decision and outcome behind each action."
+        title="Outbox & memory"
+        text="Review messages and trace the evidence behind each action."
       />
       <section className="panel">
         <div className="toolbar">

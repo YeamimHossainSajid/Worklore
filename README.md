@@ -1,7 +1,7 @@
 <h1 align="center">Worklore</h1>
 
 <p align="center">
-  <strong>Work moves. Keep the why.</strong><br />
+  <strong>You do the work. We keep the lore.</strong><br />
   Company memory that connects evidence, decisions, and the next action.
 </p>
 
@@ -83,33 +83,35 @@ flowchart LR
 
 ## Explore the workspace
 
-| Workspace            | What you can do                                                                                                                                                          |
-| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **Overview**         | Review pending proposals, active commitments, source-linked Company Detective signals, and current-state company-memory answers.                                         |
-| **Sources**          | Read original evidence, add TXT/Markdown or pasted text, inspect passages, and prepare baseline proposals.                                                               |
-| **Review & tasks**   | Compare changes, resolve uncertainty, approve or reject revisions, inspect approved tasks, and revisit decision history.                                                 |
-| **Knowledge graph**  | Trace sources, proposals, tasks, people, risks, and outbox records. Drag to pan, zoom around the pointer, isolate connections, fit or reset the view, and open a record. |
-| **People & history** | Recognize departments at a glance, find people by name/role/department, and explore assigned tasks, evidence-linked history, and editable conversation drafts.           |
-| **Outbox & memory**  | Edit and review follow-ups, inspect evidence freshness, simulate delivery or failure, and inspect attempt history and the proposed model-routing approach.               |
+| Workspace                   | What you can do                                                                                                                                                                 |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Overview**                | Open Proposals, Commitments, or Risk signals directly from their counts; expand a workspace briefing and ask evidence-linked questions.                                         |
+| **Sources**                 | Read original evidence, add TXT/Markdown or pasted text, inspect passages, and prepare baseline proposals.                                                                      |
+| **Proposals & commitments** | Switch between Proposals, Commitments, and Decision history. Compact tables keep owners, dates, evidence, review status, execution, and next actions together.                  |
+| **Knowledge graph**         | Trace sources, proposals, tasks, people, risks, and outbox records. Drag to pan, zoom around the pointer, isolate connections, fit or reset the view, and open a record.        |
+| **People & history**        | Scan the people table or switch to cards; search by name, role, or department; open assigned work, evidence-linked history, onboarding notes, and editable conversation drafts. |
+| **Outbox & memory**         | Edit and review follow-ups, inspect evidence freshness, simulate delivery or failure, and inspect attempt history and the proposed model-routing approach.                      |
 
 Across the workspace: light/dark themes, keyboard search with **Ctrl/Cmd + K**, project and role previews, direct record links, browser Back/Forward, responsive navigation, and project-specific sample resets.
 
 ### Visual cues and graph controls
 
-Status labels pair meaningful icons with text: **green** for completed or successful outcomes, **orange** for work in progress, **ochre** for pending/review states, and **red** for active failures or blockers. Historical decisions use neutral tones. Department labels use separate category colors and icons; they are not employee ratings.
+The graph opens with **all records fitted inside the available canvas**. Large histories need a smaller overview scale; use the existing zoom, record browser, or isolation controls to read individual records. The latest color adjustment leaves this opening behavior, routing, and interactions unchanged.
 
-| Graph action         | Control                                                                                                                                                   |
-| -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Pan                  | Drag the background; middle-drag anywhere, including over a node. On touch screens, drag the background.                                                  |
-| Zoom                 | Scroll over the canvas to zoom around the pointer, or use the **+ / −** buttons. No keyboard modifier is needed.                                          |
-| Inspect              | Click or tap a node. **Browse graph records** jumps to a specific record at a readable scale.                                                             |
-| Recover the overview | **Fit all records** frames the current view. **Reset view** clears graph filters, selection and isolation, closes the inspector, and fits the full graph. |
-| Orient and focus     | Use the overview map, isolate a record's connections, center the selected record, or maximize the graph workspace.                                        |
-| Navigate by keyboard | Focus the canvas: arrow keys pan, **+ / −** zoom, and **Home** fits the current view.                                                                     |
+Status labels pair meaningful icons and readable text with soft semantic backgrounds: **green** for completed or successful outcomes, **orange** for work in progress, **ochre** for pending/review states, and **red** for active failures or blockers. Proposal counts retain their ochre/yellow color even at zero; hover and pending-state backgrounds use a muted yellow in both themes. Historical decisions use neutral tones. Department labels use separate category colors and icons; they are not employee ratings.
+
+| Graph action         | Control                                                                                                                                                    |
+| -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Pan                  | Drag the background; middle-drag anywhere, including over a node. On touch screens, drag the background.                                                   |
+| Zoom                 | Scroll over the canvas to zoom around the pointer, or use the **+ / −** buttons. No keyboard modifier is needed.                                           |
+| Inspect              | Click or tap a node. **Browse graph records** jumps to a specific record at a readable scale. Select a relationship to inspect its endpoints and evidence. |
+| Recover the overview | **Fit all records** frames the current view. **Reset view** clears graph filters, selection and isolation, closes the inspector, and fits the full graph.  |
+| Orient and focus     | Use the overview map, isolate a record's connections, center the selected record, or maximize the graph workspace.                                         |
+| Navigate by keyboard | Focus the canvas: arrow keys pan, **+ / −** zoom, and **Home** fits the current view.                                                                      |
 
 ## Product screenshots
 
-Captured from the approved current frontend running locally on December 4, 2026, using fictional sample data. These are actual application views. The graph image uses **Isolate connections** to focus on one decision.
+Captured from the approved current frontend running locally on December 5, 2026, using fictional sample data. These are actual application views. The graph image uses **Isolate connections** to focus on one decision.
 
 **Review a change with its evidence and before/after comparison.**
 
@@ -121,7 +123,7 @@ Captured from the approved current frontend running locally on December 4, 2026,
 
 **Recognize departments and explore the people behind the work.**
 
-![People view with distinct department labels, visible task counts, and work-history actions](docs/images/people.png)
+![People table with department labels, assigned and completed task counts, and work-history actions](docs/images/people.png)
 
 **Understand who does what before entering the workspace.**
 
@@ -136,7 +138,7 @@ Captured from the approved current frontend running locally on December 4, 2026,
 
 ## Try the demo
 
-Open **[worklore.netlify.app](https://worklore.netlify.app/)** and choose **Enter Workspace**. You start in **Project Alpha** with the **Manager** preview. **Project Beta** is an independent empty project.
+Open **[worklore.netlify.app](https://worklore.netlify.app/)** and choose **Enter Workspace**. You start in **Project Alpha** with the **Manager** preview. **Project Beta** is an independent empty project. A fresh Manager preview of Alpha starts with **2 proposals, 4 open commitments, 3 risk signals, and 3 sources with readable text** (plus one PDF awaiting transcription). Counts update as you use the demo; saved reviews can reduce them.
 
 The landing page also provides a four-step **How it works** explanation and three **Workflows**: changing a deadline (`PROP-201`), resolving a missing owner (`PROP-202`), and handling a changed task (`DEC-003`). **Explore this example** opens the corresponding current record without approving it or resetting your demo. Example badges describe the sample starting state; if supporting evidence has been removed, the unavailable example is disabled with an explanation.
 
@@ -155,18 +157,18 @@ For missing-owner, stale-update, unsupported-PDF, and failed-delivery examples, 
 
 ## What works today
 
-| Capability                | Implemented in this prototype                                                                   | Boundary                                                                                     |
-| ------------------------- | ----------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
-| Evidence intake           | Actual TXT/Markdown reading, pasted text, manual transcription, and original passages           | No PDF parser, OCR, or audio transcription. Unsupported PDF input is labeled honestly.       |
-| Meeting proposals         | Limited deterministic parsing of explicit commitments, uncertainty flags, drafts, and revisions | No LLM inference or general meeting understanding.                                           |
-| Human review and tasks    | Version checks, explicit approval/rejection, amendments, and preserved finalized outcomes       | Browser-state simulation, not a shared production database.                                  |
-| Company memory            | Current-state answers linked to visible records                                                 | Rule-based retrieval, not embeddings or generative AI.                                       |
-| Company Detective         | Source-linked sample finance, legal, deadline, and execution signals                            | Illustrative signals for human review, not comprehensive detection or professional findings. |
-| Graph and people          | Relationships and summaries derived from visible project records                                | No unsupported lifetime employee-performance claims or automated employment decisions.       |
-| Follow-ups                | Draft editing, review, freshness checks, simulated sends/failures, and attempt history          | No real email delivery.                                                                      |
-| Jira and ClickUp          | Project/tool-specific synchronization and progress-pull simulations                             | No connected accounts, credentials, API calls, or webhooks.                                  |
-| Model routing             | Explanation of proposed private/local AI routes and reusable workflow skills                    | Architecture preview; models and hardware are not integrated or benchmarked.                 |
-| Project and role previews | Shared visibility rules across screens and related records                                      | Not authentication or server-enforced authorization. Sample data is shipped to the browser.  |
+| Capability                | Implemented in this prototype                                                                          | Boundary                                                                                     |
+| ------------------------- | ------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------- |
+| Evidence intake           | Actual TXT/Markdown reading, pasted text, manual transcription, and original passages                  | No PDF parser, OCR, or audio transcription. Unsupported PDF input is labeled honestly.       |
+| Meeting proposals         | Limited deterministic parsing of explicit commitments, uncertainty flags, drafts, and revisions        | No LLM inference or general meeting understanding.                                           |
+| Human review and tasks    | Version checks, draft edits, explicit approval/rejection, amendments, and preserved finalized outcomes | Browser-state simulation, not a shared production database.                                  |
+| Company memory            | Current-state and record-specific answers linked to visible records                                    | Rule-based retrieval with explicit graph/record context, not embeddings or generative AI.    |
+| Company Detective         | Source-linked sample finance, legal, deadline, and execution signals                                   | Illustrative signals for human review, not comprehensive detection or professional findings. |
+| Graph and people          | Relationships and summaries derived from visible project records                                       | No unsupported lifetime employee-performance claims or automated employment decisions.       |
+| Follow-ups                | Draft editing, review, freshness checks, simulated sends/failures, and attempt history                 | No real email delivery.                                                                      |
+| Jira and ClickUp          | Project/tool-specific synchronization and progress-pull simulations                                    | No connected accounts, credentials, API calls, or webhooks.                                  |
+| Model routing             | Explanation of proposed private/local AI routes and reusable workflow skills                           | Architecture preview; models and hardware are not integrated or benchmarked.                 |
+| Project and role previews | Shared visibility rules across screens and related records                                             | Not authentication or server-enforced authorization. Sample data is shipped to the browser.  |
 
 ## Architecture and stack
 
@@ -230,9 +232,11 @@ Open **[localhost:5173](http://127.0.0.1:5173/)**. If that port is occupied, sto
 
 [GitHub Actions](https://github.com/YeamimHossainSajid/Worklore/actions/workflows/ci.yml) runs a fresh lockfile install and `npm run check` on pushes and pull requests. The badge above reflects the workflow's current result.
 
-At the approved UX revision's December 4, 2026 verification, **71 tests across ten files** passed, alongside TypeScript, formatting, and a production build. Tests cover review revisions, stale updates, record visibility, evidence removal, storage recovery, project isolation, scoped search, graph relationships, keyboard interactions, semantic statuses, conversation drafts, pointer-anchored zoom, graph recovery, and landing example navigation. This count describes that verification, not a code-coverage percentage or a guarantee about future revisions.
+The December 5 publication checks passed **121 tests across 19 files**, TypeScript, formatting, and the production build. The regression suite covers review revisions, stale updates, evidence removal, project and role scoping, storage recovery, direct navigation into work views, compact tables, contextual memory, source previews, people summaries, graph routing and viewport recovery, keyboard interactions, and landing examples.
 
-All six workspace areas and the landing page were checked at 1440, 768, 390 and 360px in both themes without horizontal page overflow. Semantic text colors measured at least 4.5:1 contrast on the tested backgrounds; labels and icons accompany color. This is a targeted UI check, not a complete accessibility certification. The [UX verification record](docs/superpowers/plans/2026-12-04-ux-clarity.md#verification-results) records the latest checks; the [integration record](docs/integration-record.md) and [workflow verification](docs/verification.md) retain earlier results and limits.
+The [December 5 verification record](docs/verification-2026-12-05.md) records the checks for this publication. The latest focused browser checks cover full-graph opening at desktop and mobile sizes, and the zero-proposal number and softened hover background in both themes. These are targeted checks, not a complete accessibility certification or a code-coverage percentage.
+
+Earlier results remain in the [UX verification record](docs/superpowers/plans/2026-12-04-ux-clarity.md#verification-results), [integration record](docs/integration-record.md), and [original workflow verification](docs/verification.md).
 
 ## Deployment
 
@@ -278,6 +282,7 @@ The public demo and repository links are available. The pitch deck, video, regis
 | [Submission readiness](docs/submission-readiness.md)                           | Check deliverables and phase boundaries.                                                |
 | [UI review guide](docs/ui-refinement-review.md)                                | Explore the refined controls and interaction checks.                                    |
 | [UX clarity and verification](docs/superpowers/plans/2026-12-04-ux-clarity.md) | Review the semantic cues, graph navigation, landing workflows, and latest verification. |
+| [Current verification](docs/verification-2026-12-05.md)                        | Review the current publication checks and unchanged graph-opening behavior.             |
 | [Verification record](docs/verification.md)                                    | Review the original rebuild's checks and known limits.                                  |
 | [Integration record](docs/integration-record.md)                               | Verify how the original work was preserved and main was published.                      |
 

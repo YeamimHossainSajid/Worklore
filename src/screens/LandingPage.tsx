@@ -103,9 +103,9 @@ export function LandingPage() {
               <span className="live-dot" /> COMPANY KNOWLEDGE, PUT TO WORK
             </p>
             <h1>
-              Work moves.
+              You do the work.
               <br />
-              Keep the <em>why.</em>
+              We keep the <em>lore.</em>
             </h1>
             <p className="hero-description">
               Turn scattered conversations into decisions your team can trust. Keep the evidence,
@@ -346,6 +346,128 @@ export function LandingPage() {
                 </span>
               </div>
             </section>
+          </div>
+        </section>
+        <section className="landing-capabilities" aria-labelledby="capabilities-title">
+          <div className="landing-section-intro">
+            <p className="eyebrow">THE PLATFORM</p>
+            <h2 id="capabilities-title">One record connects the work.</h2>
+            <p>
+              Explore the working frontend with sample data. Processing and external actions are
+              simulated.
+            </p>
+          </div>
+          <div className="capability-list">
+            {[
+              {
+                title: 'Company memory',
+                text: 'Find the original wording and follow citations back to their source.',
+                tab: 'command' as const,
+                section: 'ask',
+                label: 'Ask memory',
+              },
+              {
+                title: 'Knowledge graph',
+                text: 'Trace how evidence, decisions, people and commitments connect.',
+                tab: 'graph' as const,
+                label: 'Explore connections',
+              },
+              {
+                title: 'Meeting-to-proposal review',
+                text: 'Compare changes, clarify missing details and approve a specific revision.',
+                tab: 'review' as const,
+                label: 'Review proposals',
+              },
+              {
+                title: 'Company detective',
+                text: 'Inspect operational, financial and contract signals with supporting evidence. People make the judgment.',
+                tab: 'command' as const,
+                section: 'risks',
+                label: 'Inspect risk signals',
+              },
+              {
+                title: 'People & history',
+                text: 'Bring responsibilities and work history into a conversation, with reviewed follow-up drafts.',
+                tab: 'people' as const,
+                label: 'Meet the sample team',
+              },
+              {
+                title: 'Follow-through',
+                text: 'Review outgoing messages and track work-tool progress. Sending and Jira / ClickUp sync are local simulations.',
+                tab: 'outbox' as const,
+                label: 'Review the outbox',
+              },
+            ].map((item, index) => (
+              <article key={item.title}>
+                <span className="capability-index">0{index + 1}</span>
+                <div>
+                  <h3>{item.title}</h3>
+                  <p>{item.text}</p>
+                  <button
+                    className="text-link"
+                    onClick={() =>
+                      navigation.navigate('proj-alpha', item.tab, undefined, {
+                        section: item.section,
+                        ...(item.tab === 'review' ? { view: 'proposals', filter: 'pending' } : {}),
+                      })
+                    }
+                  >
+                    {item.label} <ArrowRight size={15} />
+                  </button>
+                </div>
+              </article>
+            ))}
+          </div>
+        </section>
+        <section className="landing-architecture" aria-labelledby="architecture-title">
+          <div className="landing-section-intro">
+            <p className="eyebrow">HOW WORKLORE KEEPS CONTEXT</p>
+            <h2 id="architecture-title">Evidence stays. Decisions evolve.</h2>
+            <p>Three connected records keep a suggestion distinct from an approved action.</p>
+          </div>
+          <ol className="architecture-flow">
+            <li>
+              <span>01 · Evidence</span>
+              <h3>What was said</h3>
+              <p>Source text and citations preserve the original context.</p>
+            </li>
+            <li>
+              <span>02 · Commitments</span>
+              <h3>What was agreed</h3>
+              <p>Human approval applies a specific revision. Later edits need a new review.</p>
+            </li>
+            <li>
+              <span>03 · History</span>
+              <h3>What happened</h3>
+              <p>Attempts, failures and amendments remain connected to the decision.</p>
+            </li>
+          </ol>
+          <div className="architecture-notes">
+            <p>
+              <strong>Working in this demo</strong>
+              <br />
+              Review gates, revision checks, evidence links and project/role preview scoping. TXT
+              and Markdown are read locally.
+            </p>
+            <p>
+              <strong>Simulated here</strong>
+              <br />
+              Rule-based extraction, record retrieval, risk examples, delivery and tool sync.
+              Browser preview roles are not production authorization.
+            </p>
+            <details>
+              <summary>Planned architecture: private deployment, agents & routing</summary>
+              <p>
+                Specialized agents would handle extraction, retrieval, risk signals and follow-ups,
+                using reusable workflow skills. Private or hybrid model routing would select
+                processing based on the task and data sensitivity.
+              </p>
+              <p>
+                Self-hosted deployment, server-enforced access, real models, authentication, PDF/OCR
+                and external connectors require a backend build. These are proposed capabilities,
+                not active services or privacy guarantees.
+              </p>
+            </details>
           </div>
         </section>
         <section className="landing-note">

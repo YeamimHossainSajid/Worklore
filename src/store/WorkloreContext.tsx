@@ -78,6 +78,10 @@ function useWorkspace() {
     setActiveProjectId,
     activeTab,
     setActiveTab,
+    setWorkView: (view: 'proposals' | 'commitments' | 'history', filter?: string) =>
+      navigation.navigate(activeProjectId, 'review', undefined, { view, filter }),
+    openSection: (section: 'risks' | 'ask') =>
+      navigation.navigate(activeProjectId, 'command', undefined, { section }),
     role,
     setRole,
     theme,

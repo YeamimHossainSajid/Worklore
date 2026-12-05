@@ -1,3 +1,4 @@
+import { SEED_EMPLOYEES } from '../data/projectAlphaSeed';
 import type { Actor, WorkspaceState } from './model';
 import { isOpen } from './model';
 import type {
@@ -44,6 +45,7 @@ export function canAccess(
   id: string,
   seen = new Set<string>(),
 ): boolean {
+  if (s.employees.some((e) => e.id === id && e.projectId === a.projectId)) return true;
   if (seen.has(id)) return true;
   const row = findRecord(s, id);
   if (!row || row.projectId !== a.projectId) return false;
@@ -151,8 +153,32 @@ export function projectView(s: WorkspaceState, a: Actor) {
     .map((e) => {
       const assigned = tasks.filter((t) => t.fields.owner === e.name);
       const relatedAlerts = alerts.filter((alert) => alert.affectedOwner.includes(e.name));
+      const original = SEED_EMPLOYEES.find(
+        (sample) => sample.id === e.id && sample.projectId === a.projectId,
+      );
       return {
-        ...e,
+        id: e.id,
+        projectId: e.projectId,
+        name: e.name,
+        role: e.role,
+        department: e.department,
+        joinedAt: e.joinedAt,
+        ...(a.role === 'Manager' && original
+          ? {
+              sampleHistoricalProfile: {
+                metrics: { ...original.metrics },
+                impactBadge: original.impactBadge,
+                valueSummary: refsIn(original.valueSummary).every((id) => canAccess(s, a, id))
+                  ? original.valueSummary
+                  : 'Original sample narrative is unavailable because its referenced evidence is no longer accessible.',
+                timeline: original.timeline.filter(
+                  (event) =>
+                    (!event.refId || canAccess(s, a, event.refId)) &&
+                    refsIn(`${event.title} ${event.detail}`).every((id) => canAccess(s, a, id)),
+                ),
+              },
+            }
+          : {}),
         metrics: {
           tasksAssigned: assigned.length,
           tasksCompleted: assigned.filter((t) => t.fields.status === 'Done').length,

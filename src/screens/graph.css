@@ -1,5 +1,45 @@
+.workspace-main:has(.graph-page-content) {
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+}
+.workspace-main:has(.graph-page-content) > .topbar,
+.workspace-main:has(.graph-page-content) > .demo-bar {
+  flex-shrink: 0;
+}
+.page-content.graph-page-content {
+  max-width: none;
+  padding: 16px 24px;
+  width: 100%;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.graph-page-heading,
+.graph-page-content > .callout,
+.graph-page-content > .workspace-footer {
+  flex-shrink: 0;
+}
+.graph-page-content > .workspace-footer {
+  margin-top: 8px;
+  padding-top: 8px;
+}
+.graph-page-heading .page-heading {
+  margin: 0 0 16px;
+}
+.graph-page-heading .eyebrow {
+  margin-bottom: 6px;
+}
+.graph-page-heading h1 {
+  font-size: 26px;
+}
+.graph-page-heading .page-description {
+  margin-top: 6px;
+}
 .graph-workspace {
-  height: max(470px, calc(100dvh - 265px));
+  flex: 1;
+  min-height: 0;
   display: flex;
   flex-direction: column;
   border: 1px solid var(--border);
@@ -8,6 +48,7 @@
   overflow: hidden;
 }
 .graph-workspace.graph-is-minimized {
+  flex: none;
   height: auto;
 }
 .graph-maximized {
@@ -36,8 +77,17 @@
   margin-left: auto;
 }
 .graph-window-controls {
-  gap: 0;
+  gap: 4px;
   margin-left: auto;
+}
+.graph-window-controls .graph-fullscreen {
+  min-height: 36px;
+  padding: 8px 10px;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--teal);
+  background: var(--teal-soft);
+  white-space: nowrap;
 }
 .graph-finder {
   display: flex;
@@ -373,8 +423,18 @@
   }
 }
 @media (max-width: 760px) {
-  .graph-workspace {
-    height: max(500px, calc(100dvh - 235px));
+  .page-content.graph-page-content {
+    padding: 16px;
+  }
+  .graph-page-heading .page-heading {
+    margin-bottom: 12px;
+  }
+  .graph-page-heading .eyebrow {
+    font-size: 11px;
+    margin-bottom: 4px;
+  }
+  .graph-page-heading h1 {
+    font-size: 24px;
   }
   .graph-workspace.graph-maximized {
     inset: 0;
@@ -382,19 +442,42 @@
     height: auto;
   }
   .graph-toolbar {
-    flex-wrap: wrap;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
     gap: 4px;
     padding: 8px;
+  }
+  .graph-toolbar .segmented {
+    grid-column: 1;
+    grid-row: 1;
+    justify-self: start;
+  }
+  .graph-window-controls {
+    display: contents;
+  }
+  .graph-window-controls .graph-fullscreen {
+    grid-column: 2;
+    grid-row: 1;
   }
   .graph-toolbar .segmented button {
     padding: 6px 8px;
     font-size: 11px;
   }
   .graph-toolbar .graph-reset {
-    order: 2;
+    grid-column: 1;
+    grid-row: 2;
+    justify-self: start;
   }
-  .graph-toolbar .icon-button {
+  .graph-window-controls > .icon-button {
+    grid-column: 2;
+    grid-row: 2;
+    justify-self: end;
     width: 34px;
+    height: 32px;
+    min-height: 32px;
+  }
+  .graph-toolbar > .text-link:not(.graph-reset) {
+    grid-column: 1 / -1;
   }
   .graph-finder {
     flex-wrap: wrap;
@@ -441,9 +524,63 @@
   }
 }
 
+/* Keep the canvas usable when a short window cannot hold the page chrome.
+   Fullscreen still fits these windows without document scrolling. */
+@media (max-height: 600px), (max-width: 360px) and (max-height: 700px) {
+  .workspace-main:has(.graph-page-content) {
+    height: auto;
+    min-height: 100dvh;
+  }
+  .graph-workspace:not(.graph-maximized):not(.graph-is-minimized) {
+    flex: none;
+    height: 520px;
+  }
+}
+
 .graph-isolate {
   margin: -12px 0 18px;
 }
 [hidden] {
   display: none !important;
+}
+
+.connection-hit {
+  fill: none;
+  stroke: transparent;
+  stroke-width: 12px;
+  pointer-events: stroke;
+  cursor: pointer;
+}
+.connection.edge-selected {
+  stroke: var(--teal);
+  stroke-width: 3px;
+  opacity: 1;
+}
+.relationship-detail {
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--teal-soft);
+  margin-bottom: 16px;
+}
+.relationship-detail h4 {
+  margin-top: 0;
+}
+.relationship-detail small {
+  display: block;
+  color: var(--muted);
+}
+.graph-relation {
+  border-bottom: 1px solid var(--border);
+}
+.graph-relation > button {
+  width: 100%;
+}
+.graph-relations .inspect-relation {
+  color: var(--teal);
+  font-size: 11px;
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  padding-top: 0;
 }

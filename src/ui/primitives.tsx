@@ -104,17 +104,17 @@ export function PageHead({
   text,
   action,
 }: {
-  eyebrow: string;
+  eyebrow?: string;
   title: string;
-  text: string;
+  text?: string;
   action?: ReactNode;
 }) {
   return (
     <header className="page-heading">
       <div>
-        <p className="eyebrow">{eyebrow}</p>
+        {eyebrow && <p className="eyebrow">{eyebrow}</p>}
         <h1>{title}</h1>
-        <p className="page-description">{text}</p>
+        {text && <p className="page-description">{text}</p>}
       </div>
       {action && <div className="page-action">{action}</div>}
     </header>

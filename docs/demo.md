@@ -11,6 +11,14 @@ Use `npm run dev -- --host 127.0.0.1 --port 5173`, then open http://127.0.0.1:51
 5. Return to Overview and ask **What changed about deadlines?** The answer is regenerated from currently available records; the old pending deadline signal disappears. It is a deterministic retrieval demonstration, not live AI.
 6. Explore the graph and activity history. Select a node, inspect its connections and open its record. Historical execution outcomes remain visible even when a later decision supersedes an earlier one.
 
+## Find the right work view
+
+**Proposals & commitments** contains three views: **Proposals** for changes needing review, **Commitments** for approved tasks, and **Decision history** for previous outcomes. Overview's matching links open the relevant view directly. **Inspect risks** leads to the clearly named **Risk signals** section on Overview; Sources keeps its existing destination.
+
+The workspace briefing summarizes visible changes, blockers, and follow-ups. People & history starts with a compact table and retains a Cards option. Historical sample profiles and onboarding context are labeled separately from current assigned-task counts.
+
+The Knowledge Graph opens with every record fitted inside the canvas. A large history is smaller at this overview scale; select a record or use Browse graph records to inspect it, and use the existing zoom or Isolate connections controls for detail. Fit all records and Reset view recover the overview. All connections remain represented; routing uses the gaps around nodes. The final yellow adjustment does not alter these controls or the opening view.
+
 ## Important edge cases
 
 | Scenario              | How to show it                                        | Expected behavior                                                                                                |

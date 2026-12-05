@@ -1,4 +1,4 @@
-import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowRight,
   BookOpen,
@@ -28,15 +28,18 @@ import {
   layoutGraph,
   fitGraph,
   centerGraphNode,
-  initialGraphPosition,
   type GraphNode,
 } from '../ui/graphModel';
 import './graph.css';
+
+// Leave the lane labels and floating navigation controls outside the fitted map.
+const graphInsets = { top: 58, right: 20, bottom: 80, left: 20 };
 
 export function GraphPage() {
   const w = useWorklore();
   const [isolated, setIsolated] = useState(false);
   const graphRoot = useRef<HTMLElement>(null);
+  const [selectedEdge, setSelectedEdge] = useState<string | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
   const [mode, setMode] = useState('all');
   const [search, setSearch] = useState('');
@@ -58,7 +61,7 @@ export function GraphPage() {
   } | null>(null);
   const [panning, setPanning] = useState(false);
   const [resetVersion, setResetVersion] = useState(0);
-  const resetPending = useRef(false);
+  const autoFit = useRef(true);
   const arrow = useId().replaceAll(':', '');
   const graph = useMemo(
     () => buildGraph(w),
@@ -87,13 +90,15 @@ export function GraphPage() {
     return { nodes: filtered.nodes.filter((n) => ids.has(n.id)), edges };
   }, [filtered, isolated, selected]);
   const layout = useMemo(() => layoutGraph(visible), [visible]);
+  const edgeFocus = layout.edges.find((e) => e.id === selectedEdge);
   const focus = layout.nodes.find((n) => n.id === selected);
   const connected = layout.edges.filter((e) => e.from === selected || e.to === selected);
   const related = new Set(connected.flatMap((e) => [e.from, e.to]));
   const matches = layout.nodes.filter((n) =>
     `${n.id} ${n.title}`.toLowerCase().includes(search.toLowerCase().trim()),
   );
-  useEffect(() => {
+  useLayoutEffect(() => {
+    autoFit.current = !selected;
     if (!selected) {
       // Reset may close the inspector in this same render. Measure the restored
       // canvas now rather than fitting to the previous, narrower observer size.
@@ -101,10 +106,7 @@ export function GraphPage() {
         width: viewport.current?.clientWidth || size.width,
         height: viewport.current?.clientHeight || size.height,
       };
-      setTransform(
-        resetPending.current ? fitGraph(layout, measuredSize) : initialGraphPosition(layout),
-      );
-      resetPending.current = false;
+      setTransform(fitGraph(layout, measuredSize, graphInsets));
     }
   }, [layout, selected, resetVersion]);
   useEffect(() => {
@@ -113,12 +115,15 @@ export function GraphPage() {
   useEffect(() => {
     const el = viewport.current;
     if (!el || typeof ResizeObserver === 'undefined') return;
-    const observer = new ResizeObserver(() =>
-      setSize({ width: el.clientWidth, height: el.clientHeight }),
-    );
+    const observer = new ResizeObserver(() => {
+      const measuredSize = { width: el.clientWidth, height: el.clientHeight };
+      if (!measuredSize.width || !measuredSize.height) return;
+      setSize(measuredSize);
+      if (autoFit.current) setTransform(fitGraph(layout, measuredSize, graphInsets));
+    });
     observer.observe(el);
     return () => observer.disconnect();
-  }, [minimized, layout.nodes.length > 0]);
+  }, [minimized, layout]);
   useEffect(() => {
     const el = viewport.current;
     if (!el) return;
@@ -126,10 +131,11 @@ export function GraphPage() {
     const onWheel = (event: WheelEvent) => {
       event.preventDefault();
       if (drag.current) return;
+      autoFit.current = false;
       const rect = el.getBoundingClientRect();
       const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? size.height : 1;
       const delta = Math.max(-240, Math.min(240, event.deltaY * unit));
-      const minimum = Math.min(0.2, fitGraph(layout, size).scale);
+      const minimum = Math.min(0.2, fitGraph(layout, size, graphInsets).scale);
       setTransform((t) =>
         zoomGraphAt(
           t,
@@ -190,28 +196,34 @@ export function GraphPage() {
   const center = (id: string) => {
     const n = layout.nodes.find((n) => n.id === id);
     if (!n) return;
+    autoFit.current = false;
+    setSelectedEdge(null);
     setSelected(id);
     setInspector(true);
     setTransform((t) => centerGraphNode(n, size, t.scale));
   };
-  const zoom = (scale: number) =>
+  const zoom = (scale: number) => {
+    autoFit.current = false;
     setTransform((t) =>
       zoomGraphAt(
         t,
         scale,
         { x: size.width / 2, y: size.height / 2 },
-        Math.min(0.2, fitGraph(layout, size).scale),
+        Math.min(0.2, fitGraph(layout, size, graphInsets).scale),
       ),
     );
+  };
   const fit = () => {
-    setTransform(fitGraph(layout, size));
+    autoFit.current = true;
+    setTransform(fitGraph(layout, size, graphInsets));
   };
   const resetView = () => {
-    resetPending.current = true;
+    autoFit.current = true;
     setMode('all');
     setSearch('');
     setIsolated(false);
     setSelected(null);
+    setSelectedEdge(null);
     setInspector(false);
     setResetVersion((n) => n + 1);
   };
@@ -242,11 +254,9 @@ export function GraphPage() {
     })[n.kind];
   return (
     <>
-      <PageHead
-        eyebrow="KNOWLEDGE GRAPH"
-        title="Follow the connections."
-        text="Evidence → decisions → work. Select a record to trace its relationships."
-      />
+      <div className="graph-page-heading">
+        <PageHead title="Knowledge graph" />
+      </div>
       <section
         ref={graphRoot}
         className={`graph-workspace ${maximized ? 'graph-maximized' : ''} ${minimized ? 'graph-is-minimized' : ''}`}
@@ -267,8 +277,9 @@ export function GraphPage() {
                   setMode(id);
                   setIsolated(false);
                   setSelected(null);
+                  setSelectedEdge(null);
                   setSearch('');
-                  setTransform({ x: 24, y: 20, scale: 1 });
+                  setResetVersion((n) => n + 1);
                 }}
               >
                 {label}
@@ -310,8 +321,8 @@ export function GraphPage() {
             </button>
             <button
               ref={maximizeButton}
-              className="icon-button"
-              aria-label={maximized ? 'Restore graph size' : 'Maximize graph'}
+              className="button secondary graph-fullscreen"
+              aria-label={maximized ? 'Restore graph size' : 'Maximize graph (Fullscreen)'}
               title={maximized ? 'Restore graph size' : 'Maximize graph'}
               onClick={() => {
                 setMaximized(!maximized);
@@ -319,6 +330,7 @@ export function GraphPage() {
               }}
             >
               {maximized ? <Minimize2 size={18} /> : <Maximize2 size={18} />}
+              {maximized ? 'Restore' : 'Fullscreen'}
             </button>
           </div>
         </div>
@@ -374,8 +386,13 @@ export function GraphPage() {
                     tabIndex={0}
                     onPointerDown={(e) => {
                       if (drag.current || (e.button !== 0 && e.button !== 1)) return;
-                      if (e.button === 0 && (e.target as Element).closest('button')) return;
+                      if (
+                        e.button === 0 &&
+                        (e.target as Element).closest('button, .connection-hit')
+                      )
+                        return;
                       e.preventDefault();
+                      autoFit.current = false;
                       e.currentTarget.setPointerCapture(e.pointerId);
                       drag.current = {
                         pointerId: e.pointerId,
@@ -417,6 +434,7 @@ export function GraphPage() {
                       }[e.key];
                       if (delta) {
                         e.preventDefault();
+                        autoFit.current = false;
                         setTransform((t) => ({ ...t, x: t.x + delta[0], y: t.y + delta[1] }));
                       } else if (e.key === '+' || e.key === '=') {
                         e.preventDefault();
@@ -476,12 +494,22 @@ export function GraphPage() {
                           </marker>
                         </defs>
                         {layout.edges.map((e) => (
-                          <path
-                            key={e.id}
-                            d={e.path}
-                            markerEnd={`url(#${arrow})`}
-                            className={`connection ${e.proposed ? 'proposed' : ''} ${selected ? (e.from === selected || e.to === selected ? 'emphasized' : 'faded') : ''}`}
-                          />
+                          <g key={e.id}>
+                            <path
+                              className="connection-hit"
+                              d={e.path}
+                              onClick={() => {
+                                setSelectedEdge(e.id);
+                                setSelected(e.from);
+                                setInspector(true);
+                              }}
+                            />
+                            <path
+                              d={e.path}
+                              markerEnd={`url(#${arrow})`}
+                              className={`connection ${selectedEdge === e.id ? 'edge-selected' : ''} ${e.proposed ? 'proposed' : ''} ${selected ? (e.from === selected || e.to === selected ? 'emphasized' : 'faded') : ''}`}
+                            />
+                          </g>
                         ))}
                       </svg>
                       {layout.nodes.map((n) => {
@@ -497,6 +525,7 @@ export function GraphPage() {
                             aria-pressed={selected === n.id}
                             style={{ left: n.x, top: n.y, width: n.width, height: n.height }}
                             onClick={() => {
+                              setSelectedEdge(null);
                               setSelected(n.id);
                               setInspector(true);
                             }}
@@ -574,6 +603,7 @@ export function GraphPage() {
                         oy = (rect.height - layout.height * scale) / 2;
                       const x = (e.clientX - rect.left - ox) / scale,
                         y = (e.clientY - rect.top - oy) / scale;
+                      autoFit.current = false;
                       setTransform((t) => ({
                         ...t,
                         x: size.width / 2 - x * t.scale,
@@ -617,12 +647,48 @@ export function GraphPage() {
                             <PanelRightClose size={17} />
                           </button>
                         </div>
+                        {edgeFocus && (
+                          <section
+                            className="relationship-detail"
+                            aria-label="Selected relationship"
+                          >
+                            <h4>Selected relationship</h4>
+                            <p>{edgeFocus.label}</p>
+                            <div>
+                              {[edgeFocus.from, edgeFocus.to].map((id, i) => {
+                                const node = layout.nodes.find((n) => n.id === id)!;
+                                return (
+                                  <div key={id}>
+                                    <small>{i === 0 ? 'From' : 'To'}</small>
+                                    <RecordLink kind={node.kind} id={node.id}>
+                                      {node.title}
+                                    </RecordLink>
+                                  </div>
+                                );
+                              })}
+                            </div>
+                            <Badge tone={edgeFocus.proposed ? 'warn' : 'neutral'}>
+                              {edgeFocus.proposed
+                                ? 'Proposed relationship'
+                                : 'Recorded relationship'}
+                            </Badge>
+                          </section>
+                        )}
                         <span className="tiny">{focus.id}</span>
                         <h3>{focus.title}</h3>
                         <Badge>{focus.state}</Badge>
                         <RecordLink id={focus.id} kind={focus.kind} className="button secondary">
                           Open record
                         </RecordLink>
+                        <button
+                          className="text-link"
+                          onClick={() => {
+                            w.askQuestion(`Explain record ${focus.id}`);
+                            w.openSection('ask');
+                          }}
+                        >
+                          Ask about this record <ArrowRight size={14} />
+                        </button>
                         <button
                           hidden={isolated}
                           className="text-link graph-isolate"
@@ -643,14 +709,23 @@ export function GraphPage() {
                               (n) => n.id === (incoming ? e.from : e.to),
                             )!;
                             return (
-                              <button key={e.id} onClick={() => center(other.id)}>
-                                <span>
-                                  {incoming ? 'Incoming · ' : ''}
-                                  {e.label} <ArrowRight size={13} />
-                                </span>
-                                <small>{other.id}</small>
-                                <strong>{other.title}</strong>
-                              </button>
+                              <div className="graph-relation" key={e.id}>
+                                <button onClick={() => center(other.id)}>
+                                  <span>
+                                    {incoming ? 'Incoming · ' : ''}
+                                    {e.label} <ArrowRight size={13} />
+                                  </span>
+                                  <small>{other.id}</small>
+                                  <strong>{other.title}</strong>
+                                </button>
+                                <button
+                                  className="inspect-relation"
+                                  aria-label={`Inspect relationship ${e.from} to ${e.to}: ${e.label}`}
+                                  onClick={() => setSelectedEdge(e.id)}
+                                >
+                                  Inspect relationship <ArrowRight size={12} />
+                                </button>
+                              </div>
                             );
                           })}
                           {!connected.length && (

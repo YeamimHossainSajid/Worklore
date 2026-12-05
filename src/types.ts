@@ -116,6 +116,12 @@ export interface EmployeeProfile {
   department: string;
   joinedAt: string;
   daysTenure: number;
+  sampleHistoricalProfile?: {
+    metrics: EmployeeProfile['metrics'];
+    impactBadge: EmployeeImpactBadge;
+    valueSummary: string;
+    timeline: EmployeeTimelineEvent[];
+  };
   impactBadge: EmployeeImpactBadge;
   metrics: {
     tasksCompleted: number;
@@ -127,6 +133,8 @@ export interface EmployeeProfile {
   valueSummary: string;
   timeline: EmployeeTimelineEvent[];
 }
+
+export type VisibleEmployeeProfile = Omit<EmployeeProfile, 'daysTenure' | 'impactBadge'>;
 
 export interface Proposal {
   amendsId?: string;

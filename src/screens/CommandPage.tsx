@@ -1,20 +1,26 @@
-import { useState } from 'react';
-import {
-  ArrowRight,
-  ArrowUpRight,
-  CheckCheck,
-  FileText,
-  ListChecks,
-  Send,
-  ShieldAlert,
-} from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { ArrowRight, ArrowUpRight, BotMessageSquare, FileText, ShieldAlert } from 'lucide-react';
 import { useWorklore } from '../store/WorkloreContext';
 import { isOpen } from '../domain/model';
-import { Badge, Empty, PageHead, RecordLink } from '../ui/primitives';
+import { Badge, Empty, PageHead, RecordLink, dateLabel } from '../ui/primitives';
+import './overview.css';
 
 export function CommandPage() {
   const w = useWorklore();
   const [question, setQuestion] = useState('');
+  const riskPanelRef = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const target =
+      w.navigation.section === 'risks'
+        ? riskPanelRef.current
+        : w.navigation.section === 'ask'
+          ? document.getElementById('overview-ask')
+          : null;
+    if (!w.navigation.record && target) {
+      target.focus({ preventScroll: true });
+      target.scrollIntoView({ block: 'start' });
+    }
+  }, [w.navigation.section, w.navigation.record]);
   const pending = w.proposals.filter(isOpen);
   const active = w.tasks.filter((t) => t.fields.status !== 'Done');
   const failures = w.proposals.filter(
@@ -24,11 +30,9 @@ export function CommandPage() {
       !w.proposals.some((other) => other.amendsId === p.id && isOpen(other)),
   );
   return (
-    <>
+    <div className="overview-page">
       <PageHead
-        eyebrow="YOUR WORKSPACE, AT A GLANCE"
-        title="Know what needs you."
-        text={`${w.activeProject.name} · A clear view of decisions, commitments and loose ends.`}
+        title="Overview"
         action={
           <button className="button primary" onClick={() => w.setActiveTab('knowledge')}>
             <FileText size={17} /> Add a source
@@ -37,47 +41,161 @@ export function CommandPage() {
       />
       <div className="metrics-strip">
         {[
-          [pending.length, 'Pending proposals', ListChecks, 'review'],
-          [active.length, 'Active commitments', CheckCheck, 'review'],
-          [w.alerts.length, 'Open risk signals', ShieldAlert, 'command'],
-          [
-            w.sources.filter((s) => s.ingestionStatus === 'Ready').length,
-            'Sources with readable text',
-            FileText,
-            'knowledge',
-          ],
-        ].map(([number, label, Icon, tab]) => {
-          const Glyph = Icon as typeof FileText;
+          {
+            number: pending.length,
+            label: 'Pending proposals',
+            noun: 'proposal',
+            context: 'awaiting review',
+            action: 'Review proposals',
+            tab: 'review',
+            tone: 'pending',
+          },
+          {
+            number: active.length,
+            label: 'Active commitments',
+            noun: 'commitment',
+            context: 'still open',
+            action: 'View commitments',
+            tab: 'review',
+            tone: 'active',
+          },
+          {
+            number: w.alerts.length,
+            label: 'Open risk signals',
+            noun: 'risk signal',
+            context: w.alerts.length ? 'to look into' : 'currently flagged',
+            action: 'Inspect risks',
+            tab: 'risks',
+            tone: 'risks',
+          },
+          {
+            number: w.sources.filter((s) => s.ingestionStatus === 'Ready').length,
+            label: 'Sources with readable text',
+            noun: 'source',
+            context: 'with readable text',
+            action: 'Browse sources',
+            tab: 'knowledge',
+            tone: 'sources',
+          },
+        ].map(({ number, label, noun, context, action, tab, tone }) => {
+          const noRisks = tab === 'risks' && !w.alerts.length;
           return (
             <button
-              className="metric"
-              key={String(label)}
-              onClick={() => w.setActiveTab(tab as 'review' | 'command' | 'knowledge')}
+              className={`metric metric-${tone}${number === 0 ? ' metric-empty' : ''}`}
+              key={label}
+              aria-description={label}
+              disabled={noRisks}
+              onClick={() => {
+                if (tab === 'risks') {
+                  w.openSection('risks');
+                  riskPanelRef.current?.focus({ preventScroll: true });
+                  riskPanelRef.current?.scrollIntoView({ block: 'start' });
+                } else if (tone === 'pending') w.setWorkView('proposals', 'pending');
+                else if (tone === 'active') w.setWorkView('commitments', 'active');
+                else w.setActiveTab('knowledge');
+              }}
             >
-              <div className="row between">
-                <span>{String(label)}</span>
-                <Glyph size={18} />
-              </div>
-              <strong>{String(number).padStart(2, '0')}</strong>
+              <span className="metric-message">
+                <span className="metric-heading">
+                  <strong className="metric-number">{number}</strong>{' '}
+                  {number === 1 ? noun : `${noun}s`}
+                </span>{' '}
+                <span className="metric-context">{context}</span>
+              </span>{' '}
               <span className="metric-foot">
-                View records <ArrowUpRight size={14} />
+                {noRisks ? (
+                  'No open signals'
+                ) : (
+                  <>
+                    {action} <ArrowRight size={18} aria-hidden="true" />
+                  </>
+                )}
               </span>
             </button>
           );
         })}
       </div>
-      {!w.sources.length ? (
-        <section className="panel">
-          <Empty
-            title="Start with a source"
-            text="This project is empty. Add a document or transcript to prepare your first proposal."
-            action={
-              <button className="button primary" onClick={() => w.setActiveTab('knowledge')}>
-                Add source <ArrowRight size={16} />
+      {!!w.sources.length && (
+        <details className="workspace-briefing">
+          <summary>
+            Workspace briefing <span className="muted">Changes, blockers & follow-ups</span>
+          </summary>
+          <div className="briefing-columns">
+            <section>
+              <h3>Latest recorded changes</h3>
+              {[...w.proposals]
+                .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
+                .slice(0, 3)
+                .map((p) => (
+                  <p key={p.id}>
+                    <RecordLink kind="proposal" id={p.id}>
+                      {p.proposedValues.title ?? p.currentApprovedValues?.title ?? p.id}
+                    </RecordLink>
+                    <small>
+                      {dateLabel(p.updatedAt)} · {p.proposalState} / {p.executionState}
+                    </small>
+                  </p>
+                ))}
+            </section>
+            <section>
+              <h3>Needs follow-up</h3>
+              {w.tasks
+                .filter((t) => t.fields.status === 'Blocked')
+                .map((t) => (
+                  <p key={t.id}>
+                    <RecordLink kind="task" id={t.id}>
+                      {t.fields.title}
+                    </RecordLink>
+                    <Badge>Blocked</Badge>
+                  </p>
+                ))}
+              {failures.map((p) => (
+                <p key={p.id}>
+                  <RecordLink kind="proposal" id={p.id}>
+                    Review failed update · {p.id}
+                  </RecordLink>
+                </p>
+              ))}
+              <p>{w.outbox.filter((o) => o.state !== 'Sent').length} outgoing drafts not sent.</p>
+              <button className="text-link" onClick={() => w.setActiveTab('outbox')}>
+                Review outbox <ArrowRight size={14} />
               </button>
-            }
-          />
-        </section>
+            </section>
+          </div>
+          <small>
+            Derived from records visible to your current project and role. Dates are recorded
+            activity dates, not a claim of activity today.
+          </small>
+        </details>
+      )}
+      {!w.sources.length ? (
+        <>
+          <section className="panel">
+            <Empty
+              title="Start with a source"
+              text="This project is empty. Add a document or transcript to prepare your first proposal."
+              action={
+                <button className="button primary" onClick={() => w.setActiveTab('knowledge')}>
+                  Add source <ArrowRight size={16} />
+                </button>
+              }
+            />
+          </section>
+          <section
+            className="panel risk-panel"
+            ref={riskPanelRef}
+            tabIndex={-1}
+            aria-labelledby="empty-risks-title"
+          >
+            <div className="section-heading">
+              <h2 id="empty-risks-title">Risk signals</h2>
+            </div>
+            <Empty
+              title="No open risk signals"
+              text="Signals appear here when visible project records need attention."
+            />
+          </section>
+        </>
       ) : (
         <div className="overview-grid">
           <section className="panel">
@@ -137,16 +255,23 @@ export function CommandPage() {
               <span>Proposals stay separate from approved work until a manager reviews them.</span>
             </div>
           </section>
-          <section className="panel risk-panel">
+          <section
+            className="panel risk-panel"
+            ref={riskPanelRef}
+            tabIndex={-1}
+            aria-labelledby="overview-risks-title"
+          >
             <div className="section-heading">
               <div>
                 <p className="eyebrow">COMPANY DETECTIVE</p>
-                <h2>Worth a closer look</h2>
+                <h2 id="overview-risks-title">Risk signals</h2>
               </div>
-              <ShieldAlert size={21} />
+              <span className="overview-risk-icon" aria-hidden="true">
+                <ShieldAlert size={22} />
+              </span>
             </div>
             {w.alerts.map((a) => (
-              <div className="risk-row" key={a.id}>
+              <div className={`risk-row risk-${a.severity.toLowerCase()}`} key={a.id}>
                 <div className="row between">
                   <span className="tiny">{a.category.replaceAll('_', ' ')}</span>
                   <Badge>{a.severity}</Badge>
@@ -155,7 +280,9 @@ export function CommandPage() {
                   {a.title}
                 </RecordLink>
                 <p>{a.impact}</p>
-                <span className="tiny">Evidence linked · {a.sourceId}</span>
+                <span className="tiny risk-evidence">
+                  <FileText size={13} aria-hidden="true" /> Evidence linked · {a.sourceId}
+                </span>
               </div>
             ))}
             {!w.alerts.length && (
@@ -170,10 +297,15 @@ export function CommandPage() {
           </section>
         </div>
       )}
-      <section className="panel ask-panel">
+      <section
+        className="panel ask-panel"
+        id="overview-ask"
+        tabIndex={-1}
+        aria-label="Ask company memory"
+      >
         <div className="ask-intro">
-          <span className="icon-tile teal">
-            <Send size={20} />
+          <span className="overview-bot" aria-hidden="true">
+            <BotMessageSquare size={28} strokeWidth={1.7} />
           </span>
           <div>
             <h2>Ask your company memory</h2>
@@ -244,6 +376,6 @@ export function CommandPage() {
             </article>
           ))}
       </section>
-    </>
+    </div>
   );
 }

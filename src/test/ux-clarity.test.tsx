@@ -53,8 +53,8 @@ describe('semantic work cues', () => {
     render(<App />);
     const user = userEvent.setup();
     await user.type(screen.getByRole('textbox', { name: 'Find a person' }), 'Platform');
-    expect(screen.getByRole('heading', { name: 'Nadia Rahman' })).toBeVisible();
-    expect(screen.queryByRole('heading', { name: 'Tariq Hasan' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Nadia Rahman' })).toBeVisible();
+    expect(screen.queryByRole('button', { name: 'Tariq Hasan' })).not.toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'View work & history' }));
     const dialog = screen.getByRole('dialog');
     expect(within(dialog).getByText('Done', { exact: true })).toHaveClass('badge-good');

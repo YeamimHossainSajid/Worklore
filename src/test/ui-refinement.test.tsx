@@ -7,6 +7,34 @@ beforeEach(() =>
   window.history.replaceState(null, '', '/#/workspace?project=proj-alpha&tab=command'),
 );
 describe('refined workspace interactions', () => {
+  it('limits the source navigation count to the active project and visible records', async () => {
+    render(<App />);
+    const user = userEvent.setup();
+    const sources = screen.getByRole('button', { name: 'Sources' });
+    expect(within(sources).getByText('4')).toBeVisible();
+    expect(sources).toHaveAccessibleDescription('4 available sources');
+    await user.click(screen.getByRole('combobox', { name: 'Preview role' }));
+    await user.click(screen.getByRole('option', { name: 'Member' }));
+    expect(within(sources).getByText('3')).toBeVisible();
+    await user.click(screen.getByRole('combobox', { name: 'Project' }));
+    await user.click(screen.getByRole('option', { name: 'Project Beta' }));
+    expect(within(sources).getByText('0')).toBeVisible();
+  });
+  it('updates the source count after adding a source and retains the total while filtering', async () => {
+    render(<App />);
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('button', { name: 'Sources' }));
+    await user.click(screen.getByRole('button', { name: 'Add source' }));
+    await user.type(screen.getByRole('textbox', { name: 'Source title' }), 'New notes');
+    await user.type(screen.getByRole('textbox', { name: 'Source text' }), 'Confirmed.');
+    await user.click(screen.getByRole('button', { name: 'Save source' }));
+    await user.keyboard('{Escape}');
+    await user.type(screen.getByRole('textbox', { name: 'Filter sources' }), 'New notes');
+    expect(screen.getByText('1 available sources')).toBeVisible();
+    const sources = screen.getByRole('button', { name: 'Sources' });
+    expect(within(sources).getByText('5')).toBeVisible();
+    expect(sources).toHaveAccessibleDescription('5 available sources');
+  });
   it('offers themed owner suggestions while preserving free entry and dialog Escape behavior', async () => {
     render(<App />);
     const user = userEvent.setup();
@@ -33,16 +61,16 @@ describe('refined workspace interactions', () => {
     render(<App />);
     const user = userEvent.setup();
     await user.click(screen.getByRole('button', { name: 'Knowledge graph' }));
-    await user.click(screen.getByRole('button', { name: 'Maximize graph' }));
+    await user.click(screen.getByRole('button', { name: /Maximize graph/ }));
     await user.click(screen.getByRole('combobox', { name: 'Browse graph records' }));
     await user.click(screen.getByRole('option', { name: /SRC-04/ }));
     await user.click(screen.getByRole('button', { name: 'Isolate connections' }));
     expect(screen.getByRole('button', { name: 'Show full view' })).toHaveFocus();
-    screen.getByRole('button', { name: 'Open record' }).focus();
+    screen.getByRole('button', { name: 'Ask about this record' }).focus();
     await user.keyboard('{Tab}');
     expect(screen.getByRole('button', { name: 'All records' })).toHaveFocus();
     await user.keyboard('{Shift>}{Tab}{/Shift}');
-    expect(screen.getByRole('button', { name: 'Open record' })).toHaveFocus();
+    expect(screen.getByRole('button', { name: 'Ask about this record' })).toHaveFocus();
     await user.click(screen.getByRole('button', { name: 'Close inspector' }));
     expect(screen.getByRole('button', { name: 'Show inspector' })).toHaveFocus();
   });
@@ -62,13 +90,13 @@ describe('refined workspace interactions', () => {
     render(<App />);
     const user = userEvent.setup();
     await user.click(screen.getByRole('button', { name: 'Knowledge graph' }));
-    await user.click(screen.getByRole('button', { name: 'Maximize graph' }));
+    await user.click(screen.getByRole('button', { name: /Maximize graph/ }));
     expect(screen.getByRole('button', { name: 'Restore graph size' })).toBeVisible();
     screen.getByRole('button', { name: 'Fit all records' }).focus();
     await user.keyboard('{Tab}');
     expect(screen.getByRole('button', { name: 'All records' })).toHaveFocus();
     await user.keyboard('{Escape}');
-    expect(screen.getByRole('button', { name: 'Maximize graph' })).toBeVisible();
+    expect(screen.getByRole('button', { name: /Maximize graph/ })).toBeVisible();
     await user.click(screen.getByRole('button', { name: 'Minimize graph' }));
     expect(screen.queryByRole('region', { name: 'Graph canvas' })).not.toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Expand graph' }));
@@ -117,7 +145,8 @@ describe('refined workspace interactions', () => {
     await user.click(screen.getByRole('option', { name: 'Project Beta' }));
     await user.click(screen.getByRole('button', { name: 'Search workspace' }));
     expect(screen.getByRole('combobox', { name: 'Find a record' })).toHaveValue('');
-    expect(screen.getByText('No matching records')).toBeVisible();
+    expect(screen.getByRole('option', { name: /Go to.*Commitments/ })).toBeVisible();
+    expect(screen.queryByRole('option', { name: /SRC-01/ })).not.toBeInTheDocument();
     await user.keyboard('{Escape}');
   });
   it('offers a themed project listbox with keyboard selection and return focus', async () => {

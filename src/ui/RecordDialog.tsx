@@ -17,7 +17,7 @@ import { useWorklore } from '../store/WorkloreContext';
 import type {
   ActivityTrace,
   DetectiveAlert,
-  EmployeeProfile,
+  VisibleEmployeeProfile,
   InternalTask,
   OutboxItem,
   ProjectSource,
@@ -88,7 +88,7 @@ export function RecordDialog() {
         ) : record.kind === 'outbox' ? (
           <OutboxDetails item={data as OutboxItem} />
         ) : record.kind === 'person' ? (
-          <PersonDetails person={data as EmployeeProfile} />
+          <PersonDetails person={data as VisibleEmployeeProfile} />
         ) : (
           <TraceDetails trace={data as ActivityTrace} />
         )}
@@ -169,6 +169,23 @@ function ProposalDetails({ proposal: p }: { proposal: Proposal }) {
         <blockquote>{p.citedPassage}</blockquote>
         <small>{p.sourceLocator}</small>
       </section>
+      {w.allAlerts.some((a) => a.linkedProposalId === p.id) && (
+        <section>
+          <h3>Related risk signals</h3>
+          {w.allAlerts
+            .filter((a) => a.linkedProposalId === p.id)
+            .map((a) => (
+              <div className="row wrap" key={a.id}>
+                <Badge tone={w.alerts.some((open) => open.id === a.id) ? 'warn' : 'neutral'}>
+                  {w.alerts.some((open) => open.id === a.id) ? 'Open signal' : 'Historical signal'}
+                </Badge>
+                <RecordLink kind="alert" id={a.id}>
+                  {a.title}
+                </RecordLink>
+              </div>
+            ))}
+        </section>
+      )}
       {p.priorEvidence && (
         <details className="evidence-details">
           <summary>Earlier evidence / approved baseline</summary>
@@ -181,7 +198,7 @@ function ProposalDetails({ proposal: p }: { proposal: Proposal }) {
       <section>
         <div className="row between wrap">
           <h3>What would change</h3>
-          {w.role === 'Manager' && !editing && (
+          {(w.role === 'Manager' || !finalized) && !editing && (
             <button className="button secondary compact" onClick={() => setEditing(true)}>
               <Pencil size={14} />
               {finalized ? 'Create amendment' : 'Edit proposal'}
@@ -379,7 +396,7 @@ function ProposalDetails({ proposal: p }: { proposal: Proposal }) {
       )}
       {w.role !== 'Manager' && (
         <div className="callout">
-          Member preview is read-only for review decisions. A manager must approve or reject.
+          Members may edit accessible current drafts. A manager must approve or reject.
         </div>
       )}
       {error && (
@@ -648,13 +665,15 @@ function TaskDetails({ task: t }: { task: InternalTask }) {
 
 function AlertDetails({ alert: a }: { alert: DetectiveAlert }) {
   const w = useWorklore();
+  const open = w.alerts.some((signal) => signal.id === a.id);
   return (
     <div className="detail-stack">
       <div className="row wrap">
         <span className="tiny">
           {a.id} · {a.category}
         </span>
-        <Badge>{a.severity}</Badge>
+        <Badge tone={open ? undefined : 'neutral'}>{a.severity}</Badge>
+        {!open && <Badge tone="neutral">Historical signal</Badge>}
       </div>
       <h2>{a.title}</h2>
       <p>{a.impact}</p>
@@ -681,10 +700,11 @@ function AlertDetails({ alert: a }: { alert: DetectiveAlert }) {
         )}
       </div>
       <div className="callout">
-        This is a sample risk signal supported by cited material. It requires human investigation;
-        it is not a verified legal conclusion or an allegation of misconduct.
+        {open
+          ? 'This sample signal requires human investigation. It is not a verified legal conclusion or an allegation of misconduct.'
+          : 'This signal is retained as history and is not included in open risks. Its original wording and severity describe the recorded context. Open the linked decision to see the outcome.'}
       </div>
-      {w.role === 'Manager' && (
+      {open && w.role === 'Manager' && (
         <div className="row wrap">
           {(['Email', 'Reminder'] as const).map((kind) => (
             <button
@@ -891,7 +911,7 @@ function OutboxDetails({ item: o }: { item: OutboxItem }) {
   );
 }
 
-function PersonDetails({ person: e }: { person: EmployeeProfile }) {
+function PersonDetails({ person: e }: { person: VisibleEmployeeProfile }) {
   const w = useWorklore();
   const tasks = w.tasks.filter((t) => t.fields.owner === e.name);
   return (
@@ -912,7 +932,67 @@ function PersonDetails({ person: e }: { person: EmployeeProfile }) {
           </div>
         </div>
       </div>
-      <div className="callout">{e.valueSummary}</div>
+      <section className="callout">
+        <h3>Current project summary</h3>
+        <p>{e.valueSummary}</p>
+        <small>On-time delivery and lifetime impact: Not measured.</small>
+      </section>
+      <section>
+        <h3>Sample onboarding</h3>
+        <p>
+          {dateLabel(e.joinedAt)} · Joined {e.department}.
+        </p>
+        <small>
+          Fictional team profile date. The available project sources do not establish HR sign-offs.
+        </small>
+      </section>
+      {w.role === 'Manager' && e.sampleHistoricalProfile && (
+        <details className="evidence-details sample-profile">
+          <summary>Sample historical profile</summary>
+          <p className="muted">
+            Fixed fictional Version 1 profile, separate from current project records. Observation
+            period not established. These figures do not drive alerts or follow-up recommendations.
+          </p>
+          <dl className="sample-profile-metrics">
+            <div>
+              <dt>Assigned / completed</dt>
+              <dd>
+                {e.sampleHistoricalProfile.metrics.tasksAssigned} /{' '}
+                {e.sampleHistoricalProfile.metrics.tasksCompleted}
+              </dd>
+            </div>
+            <div>
+              <dt>On-time rate · fixture</dt>
+              <dd>{e.sampleHistoricalProfile.metrics.onTimeRatio}</dd>
+            </div>
+            <div>
+              <dt>Blockers resolved · fixture</dt>
+              <dd>{e.sampleHistoricalProfile.metrics.blockersResolved}</dd>
+            </div>
+            <div>
+              <dt>Compliance flags · fixture</dt>
+              <dd>{e.sampleHistoricalProfile.metrics.complianceFlags}</dd>
+            </div>
+          </dl>
+          <p>
+            <strong>Original sample label:</strong> {e.sampleHistoricalProfile.impactBadge}
+          </p>
+          <blockquote>{e.sampleHistoricalProfile.valueSummary}</blockquote>
+          <p className="tiny">
+            Original fictional narrative, not a measured assessment. Historical day counts and
+            source references are not proof.
+          </p>
+          {e.sampleHistoricalProfile.timeline
+            .filter((event) => event.category === 'Onboarding')
+            .map((event) => (
+              <p key={event.id}>
+                {dateLabel(event.date)} · {event.title}
+                <br />
+                <small>{event.detail} (Fictional onboarding example; unverified.)</small>
+              </p>
+            ))}
+        </details>
+      )}
       <section>
         <h3>Current responsibilities</h3>
         <div className="link-list responsibility-list">

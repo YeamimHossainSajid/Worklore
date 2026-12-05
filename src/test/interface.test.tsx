@@ -65,7 +65,7 @@ describe('workspace user journeys', () => {
     const navigation = screen.getByRole('dialog', { name: 'Workspace navigation' });
     await user.click(within(navigation).getByRole('button', { name: 'Sources' }));
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: 'Knowledge starts here.' })).toBeVisible();
+    expect(screen.getByRole('heading', { name: 'Sources' })).toBeVisible();
   });
   it('rechecks a restricted deep link after role switching', async () => {
     const user = await enter();
